@@ -1,0 +1,3146 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DIA / TTS INDEX 10K</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #FFFFFF;
+      --hover-bg: #F7F7F5;
+      --gutter: 4px;
+      --ink: #0A0A0A;
+      --ink-muted: #727272;
+      --ink-faint: #A4A4A4;
+      --line: #E2E2DE;
+      --frame: #D8D8D4;
+      --frame-strong: #0A0A0A;
+      --tile-light: #F7F7F5;
+      --tile-dark: #0A0A0A;
+      --nav-bg: rgba(255, 255, 255, 0.92);
+      --accent: #0A0A0A;
+      --font-sans: 'Inter', 'Noto Sans SC', 'PingFang SC', 'Helvetica Neue', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+      --nav-h: 42px;
+      --drawer-w: 450px;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0A0A0A;
+      --surface: #0A0A0A;
+      --hover-bg: #141414;
+      --ink: #EFEFED;
+      --ink-muted: #848482;
+      --ink-faint: #525250;
+      --line: #222220;
+      --frame: #2A2A28;
+      --frame-strong: #EFEFED;
+      --tile-light: #141414;
+      --tile-dark: #EFEFED;
+      --nav-bg: rgba(10, 10, 10, 0.92);
+      --accent: #EFEFED;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* ===== FLOATING DIA TOP NAVIGATION ===== */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-h);
+      background: var(--nav-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 16px;
+      z-index: 45;
+    }
+
+    .nav-left, .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      white-space: nowrap;
+    }
+
+    .brand {
+      font-weight: 900;
+      font-size: 13px;
+      letter-spacing: -0.03em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .brand span {
+      font-weight: 400;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+    }
+
+    .nav-dims {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .dia-link {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: color 120ms ease;
+    }
+    .dia-link:hover { color: var(--ink); }
+    .dia-link.active {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .dia-bracket {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: color 120ms ease;
+    }
+    .dia-bracket:hover, .dia-bracket.active { color: var(--ink); }
+
+    .nav-count {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-faint);
+    }
+
+    .nav-playing {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nav-playing.visible { display: inline-flex; }
+
+    /* ===== COLLAPSIBLE FILTER & SEARCH STRIP ===== */
+    .subbar {
+      position: fixed;
+      top: var(--nav-h);
+      left: 0;
+      right: 0;
+      height: 38px;
+      background: var(--nav-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 14px;
+      z-index: 42;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .subbar::-webkit-scrollbar { display: none; }
+    .subbar.open { display: flex; }
+
+    .subbar-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      white-space: nowrap;
+    }
+
+    .dia-input {
+      border: none;
+      border-bottom: 1px solid var(--line);
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      padding: 3px 0;
+      width: 230px;
+    }
+    .dia-input:focus { border-bottom-color: var(--ink); }
+    .dia-input::placeholder { color: var(--ink-faint); }
+
+    .dia-select {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      outline: none;
+      cursor: pointer;
+    }
+    .dia-select:hover, .dia-select.has-val { color: var(--ink); font-weight: 500; }
+    .dia-select option { background: var(--bg); color: var(--ink); }
+
+    .vol-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-faint);
+    }
+    .vol-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 50px;
+      height: 1px;
+      background: var(--ink-faint);
+      outline: none;
+      cursor: pointer;
+    }
+    .vol-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 6px;
+      height: 10px;
+      background: var(--ink);
+      cursor: pointer;
+    }
+
+    /* ===== AUTHENTIC TINDER SWIPE DECK (DEFAULT VIEW) ===== */
+    .deck-stage {
+      position: fixed;
+      top: var(--nav-h);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: #F4F5F7;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 16px 20px;
+      z-index: 25;
+      overflow: hidden;
+    }
+    html[data-theme="dark"] .deck-stage {
+      background: #101216;
+    }
+    .deck-stage.subbar-open { top: calc(var(--nav-h) + 38px); }
+    .deck-stage.hidden { display: none; }
+
+    .deck-stack {
+      position: relative;
+      width: min(390px, 92vw);
+      height: min(580px, calc(100dvh - 110px));
+      min-height: 420px;
+      touch-action: none;
+    }
+
+    .swipe-card {
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #14161A;
+      color: #FFFFFF;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: grab;
+      touch-action: none;
+      -webkit-user-drag: none;
+      user-select: none;
+      will-change: transform, opacity;
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+    }
+    .swipe-card.is-dragging {
+      cursor: grabbing;
+      transition: none;
+    }
+    .swipe-card.depth-1 {
+      transform: translate3d(0, 12px, 0) scale(0.955);
+      opacity: 0.72;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .swipe-card.depth-2 {
+      transform: translate3d(0, 24px, 0) scale(0.91);
+      opacity: 0.38;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .swipe-card.depth-0 { z-index: 3; }
+
+    /* Tinder-style top progress segment bar */
+    .sc-top-bars {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      gap: 4px;
+      padding: 12px 14px 0;
+    }
+    .sc-top-bar {
+      flex: 1;
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.25);
+    }
+    .sc-top-bar.active { background: #FFFFFF; }
+
+    /* Iconic tilted Tinder stamps */
+    .swipe-stamp {
+      position: absolute;
+      top: 44px;
+      padding: 5px 14px;
+      border-radius: 8px;
+      font-family: var(--font-sans);
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 10;
+      text-transform: uppercase;
+    }
+    .swipe-stamp.stamp-like {
+      left: 22px;
+      color: #21D07A;
+      border: 3.5px solid #21D07A;
+      transform: rotate(-14deg);
+      background: rgba(16, 24, 20, 0.45);
+    }
+    .swipe-stamp.stamp-pass {
+      right: 22px;
+      color: #FE3C72;
+      border: 3.5px solid #FE3C72;
+      transform: rotate(12deg);
+      background: rgba(28, 14, 18, 0.45);
+    }
+    .swipe-stamp.stamp-undo {
+      right: 22px;
+      color: #F5B748;
+      border: 3.5px solid #F5B748;
+      transform: rotate(10deg);
+      background: rgba(28, 22, 10, 0.45);
+    }
+
+    /* Upper acoustic visual canvas area */
+    .sc-visual {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 22px 8px;
+      gap: 18px;
+    }
+    .sc-center-play {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 140ms ease, background 140ms ease;
+    }
+    .sc-center-play:hover {
+      transform: scale(1.07);
+      background: rgba(255, 255, 255, 0.24);
+    }
+    .sc-center-play svg { width: 26px; height: 26px; fill: currentColor; }
+
+    .sc-wave {
+      width: 100%;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 0 8px;
+    }
+    .sc-wave i {
+      flex: 1;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.32);
+      transition: height 85ms ease, background 140ms ease;
+    }
+    .sc-wave.playing i {
+      background: #FFFFFF;
+    }
+
+    /* Tinder-style bottom dark gradient bio overlay */
+    .sc-bio {
+      position: relative;
+      z-index: 4;
+      padding: 18px 20px 18px;
+      background: linear-gradient(to top, rgba(8, 10, 14, 0.96) 0%, rgba(8, 10, 14, 0.78) 65%, rgba(8, 10, 14, 0) 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sc-head-line {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .sc-title {
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+    }
+    .sc-dur-age {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.75);
+      flex-shrink: 0;
+    }
+    .sc-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .sc-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.92);
+    }
+    .sc-prompt {
+      font-size: 13px;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, 0.84);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+    .sc-sub-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: rgba(255, 255, 255, 0.56);
+    }
+    .sc-sub-actions button {
+      background: none;
+      border: none;
+      color: rgba(255, 255, 255, 0.78);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+      padding: 0;
+    }
+    .sc-sub-actions button:hover { color: #FFFFFF; text-decoration: underline; }
+
+    /* Iconic 5-button circular Tinder action dock */
+    .deck-controls {
+      margin-top: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+    .t-circle {
+      border-radius: 50%;
+      border: none;
+      background: #FFFFFF;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 140ms cubic-bezier(0.22, 1.2, 0.36, 1), box-shadow 140ms ease;
+    }
+    html[data-theme="dark"] .t-circle {
+      background: #1C1F26;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    .t-circle:hover {
+      transform: scale(1.1);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+    }
+    .t-circle:active { transform: scale(0.95); }
+    .t-circle.sm { width: 44px; height: 44px; }
+    .t-circle.md { width: 50px; height: 50px; }
+    .t-circle.lg { width: 62px; height: 62px; }
+    .t-circle.c-undo { color: #F5B748; }
+    .t-circle.c-pass { color: #FE3C72; }
+    .t-circle.c-play { color: #3B82F6; }
+    .t-circle.c-like { color: #21D07A; }
+    .t-circle.c-sim  { color: #A855F7; }
+
+    .deck-hint {
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-faint);
+    }
+
+    /* ===== FULL-BLEED KINETIC VIRTUAL GRID ===== */
+    .viewport {
+      position: fixed;
+      top: var(--nav-h);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: var(--bg);
+      padding: var(--gutter);
+      will-change: scroll-position;
+    }
+    .viewport.subbar-open { top: calc(var(--nav-h) + 38px); }
+    .viewport.drawer-open { right: var(--drawer-w); }
+
+    .grid-canvas {
+      position: relative;
+      width: 100%;
+      transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: center center;
+      will-change: opacity, transform;
+    }
+    .grid-canvas.is-dimmed {
+      opacity: 0.08;
+      transform: scale(0.985);
+    }
+
+    /* ===== DIA KINETIC GRAPHIC SQUARE TILE ===== */
+    .tile {
+      position: absolute;
+      top: 0;
+      left: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+      cursor: pointer;
+      overflow: hidden;
+      contain: strict;
+      transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+    .tile-play-btn {
+      width: 46px;
+      flex-shrink: 0;
+      border: none;
+      border-right: 1px solid var(--frame);
+      background: transparent;
+      color: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background-color 100ms ease, color 100ms ease;
+    }
+    .tile-play-btn:hover {
+      background: var(--tile-dark);
+      color: var(--bg);
+    }
+    .tile.is-playing .tile-play-btn,
+    .cluster-tile.is-playing .tile-play-btn,
+    .cluster-tile.is-anchor .tile-play-btn {
+      border-right-color: rgba(128, 128, 128, 0.35);
+    }
+    .tile.is-playing .tile-play-btn:hover,
+    .cluster-tile.is-playing .tile-play-btn:hover {
+      background: var(--bg);
+      color: var(--tile-dark);
+    }
+    .tile-play-btn svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+      display: block;
+    }
+    .tile-body {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 8px 7px 9px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .tile-star-btn {
+      width: 40px;
+      gap: 2px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      flex-shrink: 0;
+      border: none;
+      border-left: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-faint);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: color 100ms ease, background-color 100ms ease;
+    }
+    .tile-star-btn:hover {
+      color: var(--ink);
+      border-left-color: var(--frame);
+    }
+    .tile-star-btn.is-starred {
+      color: var(--ink);
+    }
+    .tile.is-playing .tile-star-btn,
+    .cluster-tile.is-playing .tile-star-btn,
+    .cluster-tile.is-anchor .tile-star-btn {
+      color: var(--bg);
+      opacity: 0.7;
+    }
+    .tile.is-playing .tile-star-btn.is-starred,
+    .cluster-tile.is-playing .tile-star-btn.is-starred,
+    .cluster-tile.is-anchor .tile-star-btn.is-starred {
+      opacity: 1;
+    }
+    .tile-star-btn svg {
+      width: 14px;
+      height: 14px;
+      display: block;
+    }
+
+    /* Unified flat minimalist square frame */
+    .tile {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--frame);
+    }
+    .tile:hover {
+      background: var(--hover-bg);
+      border-color: var(--frame-strong);
+    }
+    .tile.is-playing {
+      background: var(--tile-dark) !important;
+      color: var(--bg) !important;
+      border-color: var(--tile-dark) !important;
+    }
+    .tile.is-locked {
+      border-color: var(--frame-strong);
+      outline: 1px solid var(--frame-strong);
+      outline-offset: -2px;
+      z-index: 4;
+    }
+
+    /* Kinetic Background Visual Specimen (Giant Cropped Typography / Slit-Scan Barcode / Stripe) */
+    .tile-art {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Motif A: Giant DIA Cropped Kinetic Display Glyph */
+    .art-glyph {
+      font-weight: 900;
+      font-size: 86px;
+      line-height: 0.82;
+      letter-spacing: -0.08em;
+      opacity: 0.095;
+      transform-origin: center center;
+      white-space: nowrap;
+      transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease;
+    }
+    .tile.tone-1 .art-glyph,
+    .tile.tone-3 .art-glyph {
+      opacity: 0.14;
+    }
+    .tile:hover .art-glyph,
+    .cluster-tile:hover .art-glyph {
+      transform: scaleX(1.22) skewX(-6deg);
+      opacity: 0.2;
+    }
+
+    /* Motif B: DIA Kinetic Stacked Slit-Scan Echo Typography */
+    .art-echo {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: stretch;
+      opacity: 0.1;
+      overflow: hidden;
+      font-weight: 900;
+      font-size: 26px;
+      line-height: 0.72;
+      letter-spacing: -0.05em;
+      white-space: nowrap;
+    }
+    .tile.tone-1 .art-echo,
+    .tile.tone-3 .art-echo { opacity: 0.14; }
+    .art-echo span:nth-child(2) { transform: scaleY(0.65) translateX(-4px); }
+    .art-echo span:nth-child(3) { transform: scaleY(0.45) translateX(6px); }
+    .art-echo span:nth-child(4) { transform: scaleY(1.25) translateX(-2px); }
+
+    /* Motif C: Acoustic Slit-Scan Barcode (generated from audio pitch/dnsmos) */
+    .art-bars {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 54%;
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      padding: 0 6px;
+      opacity: 0.14;
+    }
+    .tile.tone-1 .art-bars,
+    .tile.tone-3 .art-bars { opacity: 0.2; }
+    .art-bars i {
+      flex: 1;
+      background: currentColor;
+      display: block;
+      transform-origin: bottom;
+      transition: transform 140ms ease;
+    }
+
+    .tile-head, .tile-foot {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      line-height: 1;
+      opacity: 0.58;
+    }
+
+    .tile-title {
+      position: relative;
+      z-index: 2;
+      font-size: 11.5px;
+      font-weight: 400;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin: 0;
+    }
+
+    .tile-src {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 70%;
+      font-family: var(--font-sans);
+      font-size: 10px;
+    }
+
+    .tile-progress {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 2px;
+      width: 0%;
+      background: var(--bg);
+      z-index: 3;
+      pointer-events: none;
+    }
+    .tile.is-dwelling::after,
+    .cluster-tile.is-dwelling::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 1.5px;
+      width: 100%;
+      background: var(--ink);
+      transform-origin: left center;
+      animation: dwellSweep 450ms linear forwards;
+      pointer-events: none;
+      z-index: 3;
+    }
+    @keyframes dwellSweep {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+
+    /* ===== SPRING-PHYSICS HOVER CLUSTER OVERLAY ===== */
+    .cluster-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 35;
+      overflow: hidden;
+    }
+    .cluster-backdrop {
+      position: fixed;
+      inset: 0;
+      top: var(--nav-h);
+      pointer-events: auto;
+      background: transparent;
+    }
+    .cluster-tile {
+      position: absolute;
+      top: 0;
+      left: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+      cursor: pointer;
+      pointer-events: auto;
+      overflow: hidden;
+      will-change: transform, opacity;
+      border: 1px solid var(--frame-strong);
+    }
+    .cluster-tile {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--frame-strong);
+    }
+    .cluster-tile.is-anchor,
+    .cluster-tile.is-playing {
+      background: var(--tile-dark) !important;
+      color: var(--bg) !important;
+      border-color: var(--tile-dark) !important;
+      z-index: 8;
+    }
+    .cluster-tile:hover {
+      background: var(--tile-dark);
+      color: var(--bg);
+      z-index: 9;
+    }
+
+    /* ===== DIA EDITORIAL DETAIL SHEET + LIVE KINETIC CANVAS ===== */
+    .drawer {
+      position: fixed;
+      top: var(--nav-h);
+      right: 0;
+      bottom: 0;
+      width: var(--drawer-w);
+      background: var(--bg);
+      border-left: 1px solid var(--line);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .drawer.subbar-open { top: calc(var(--nav-h) + 38px); }
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-stage {
+      position: relative;
+      height: 158px;
+      background: var(--tile-dark);
+      color: var(--bg);
+      flex-shrink: 0;
+      overflow: hidden;
+      border-bottom: 1px solid var(--line);
+    }
+    #kineticCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .stage-overlay {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .stage-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      opacity: 0.78;
+    }
+    .stage-top button {
+      background: none;
+      border: none;
+      color: inherit;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      cursor: pointer;
+      padding: 0;
+    }
+    .stage-top button:hover { text-decoration: underline; }
+    .stage-title {
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+    .stage-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      opacity: 0.75;
+    }
+
+    .drawer-list {
+      flex: 1;
+      overflow-y: auto;
+      user-select: text;
+    }
+
+    .d-item {
+      border-bottom: 1px solid var(--line);
+      padding: 13px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+      transition: background 120ms ease;
+    }
+    .d-item.is-anchor-row {
+      background: var(--tile-light);
+    }
+    .d-item.is-playing-row {
+      background: var(--tile-dark);
+      color: var(--bg);
+    }
+    .d-item-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .d-item-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .d-item-name:hover { text-decoration: underline; }
+    .d-item-id {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      opacity: 0.55;
+      flex-shrink: 0;
+    }
+    .d-item-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      opacity: 0.68;
+    }
+    .d-prompt {
+      font-size: 12px;
+      line-height: 1.55;
+      opacity: 0.9;
+      padding: 2px 0;
+    }
+    .d-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 2px;
+    }
+    .d-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: inherit;
+      opacity: 0.65;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      cursor: pointer;
+    }
+    .d-btn:hover { opacity: 1; text-decoration: underline; }
+
+    .empty-state {
+      padding: 80px 24px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: var(--tile-dark);
+      color: var(--bg);
+      padding: 7px 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 60;
+      transition: opacity 150ms ease, transform 150ms ease;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 900px) {
+      :root { --drawer-w: 100vw; }
+      .viewport.drawer-open { right: 0; }
+      .nav-count { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      :root { --nav-h: 46px; }
+      .topbar { padding: 0 12px; gap: 8px; }
+      .brand { display: none; }
+      .nav-left { gap: 10px; }
+      .nav-right { gap: 10px; }
+      .nav-dims[aria-label="聚合维度"] { display: none; }
+      .nav-dims[aria-label="视图模式"] { border-right: none !important; padding-right: 0 !important; gap: 14px; }
+      .dia-link, .dia-bracket { font-size: 13px; padding: 6px 2px; }
+      #btnToggleSearch { display: none; }
+
+      .subbar.open {
+        height: auto;
+        flex-direction: column;
+        align-items: stretch;
+        padding: 10px 12px;
+        gap: 10px;
+      }
+      .subbar-group {
+        flex-wrap: wrap;
+        gap: 10px;
+        white-space: normal;
+      }
+      .dia-input { width: 100%; font-size: 14px; padding: 6px 0; }
+      .dia-select { font-size: 13px; padding: 4px 2px; }
+      .viewport.subbar-open { top: calc(var(--nav-h) + 116px); }
+      .deck-stage.subbar-open { top: calc(var(--nav-h) + 116px); }
+      .drawer.subbar-open { top: calc(var(--nav-h) + 116px); }
+
+      /* Full-bleed native-feel mobile Tinder deck */
+      .deck-stage {
+        padding: 10px 12px calc(14px + env(safe-area-inset-bottom, 0px));
+        justify-content: space-between;
+      }
+      .deck-stack {
+        width: 100%;
+        max-width: 420px;
+        height: calc(100dvh - var(--nav-h) - 56px - env(safe-area-inset-bottom, 0px));
+        min-height: 380px;
+      }
+      .sc-title { font-size: 20px; }
+      .sc-center-play { width: 66px; height: 66px; }
+      .deck-hint { font-size: 10px; margin-top: 10px !important; gap: 8px !important; }
+
+      /* Mobile 1-column spacious flat audio strips */
+      .tile-play-btn { width: 50px; }
+      .tile-star-btn { width: 44px; }
+      .tile-title { font-size: 13px; }
+      .d-btn { padding: 4px 2px; font-size: 11.5px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- FLOATING DIA HEADER -->
+  <header class="topbar" role="banner">
+    <div class="nav-left">
+      <div class="brand" id="btnResetAll" title="重置并返回顶部">DIA <span>/ TTS</span></div>
+      <nav class="nav-dims" aria-label="视图模式" style="border-right:1px solid var(--line);padding-right:14px;">
+        <button id="viewSwipe" class="dia-link active" type="button">划卡</button>
+        <button id="viewGrid" class="dia-link" type="button">索引</button>
+      </nav>
+      <nav class="nav-dims" aria-label="聚合维度">
+        <button id="dimTopic" class="dia-link active" type="button" data-dim="topic">题材</button>
+        <button id="dimVoice" class="dia-link" type="button" data-dim="voice">声线</button>
+        <button id="dimSource" class="dia-link" type="button" data-dim="source">博主/来源</button>
+      </nav>
+      <span class="nav-count" id="statMatched">10,000</span>
+    </div>
+
+    <div class="nav-right">
+      <span class="nav-playing" id="statPlaying">
+        <span id="statPlayingTitle"></span>
+        <button id="btnStop" class="dia-bracket" type="button" style="color:inherit;">[ 停止 ]</button>
+      </span>
+      <button id="filterStarred" class="dia-bracket" type="button" aria-pressed="false" title="仅看已贴小星星的音频">★ <span id="statStarCount">0</span></button>
+      <button id="btnToggleFilter" class="dia-bracket" type="button" aria-expanded="false">[ Filter ]</button>
+      <button id="btnToggleSearch" class="dia-bracket" type="button" aria-expanded="false">[ Search ]</button>
+      <button id="btnTheme" class="dia-bracket" type="button">[ Dark ]</button>
+    </div>
+  </header>
+
+  <!-- COLLAPSIBLE FILTER / SEARCH STRIP -->
+  <div class="subbar" id="subbar">
+    <div class="subbar-group">
+      <input id="searchInput" class="dia-input" type="text" placeholder="搜索名称 / 博主 / 影视纪录片 / 台词..." autocomplete="off" />
+      <button id="searchClear" class="dia-bracket" type="button" style="display:none;">[ Clear ]</button>
+    </div>
+    <div class="subbar-group">
+      <select id="filterSourceType" class="dia-select" aria-label="来源分类">
+        <option value="">全部来源</option>
+        <option value="影视剧">影视剧</option>
+        <option value="纪录片">纪录片</option>
+        <option value="自媒体博主">自媒体博主</option>
+        <option value="播客/电台">播客/电台</option>
+        <option value="译制/二次元">译制/二次元</option>
+      </select>
+      <select id="filterCreator" class="dia-select" aria-label="博主或出处">
+        <option value="">全部博主/出处</option>
+      </select>
+      <select id="filterEmotion" class="dia-select" aria-label="情绪">
+        <option value="">全部情绪</option>
+      </select>
+      <select id="filterYear" class="dia-select" aria-label="年份">
+        <option value="">全部年份</option>
+        <option value="2026">2026</option>
+        <option value="2025">2025</option>
+        <option value="2024">2024</option>
+        <option value="2023">2023</option>
+        <option value="2022">2022</option>
+        <option value="2021">2021</option>
+      </select>
+      <button id="filterUnbound" class="dia-link" type="button" aria-pressed="false" title="仅看影视/纪录片等不绑定个人IP的试水参考音">非绑定试水池</button>
+      <button id="filterCC" class="dia-link" type="button" aria-pressed="false">CC合规集</button>
+      <button id="toggleHoverPlay" class="dia-link active" type="button" aria-pressed="true" title="鼠标在音频框上停留 450ms 自动试听">悬停试听</button>
+      <button id="btnExportStars" class="dia-bracket" type="button" title="导出所有贴星标音频 ID 与元数据供后端批处理">[ 导出星标 JSON ]</button>
+      <div class="vol-wrap">
+        <span>VOL</span>
+        <input id="volSlider" class="vol-slider" type="range" min="0" max="1" step="0.02" value="0.75" aria-label="音量" />
+      </div>
+    </div>
+  </div>
+
+  <!-- DEFAULT TINDER SWIPE DECK STAGE -->
+  <section class="deck-stage" id="deckStage" aria-label="划卡筛选模式">
+    <div class="deck-stack" id="deckStack"></div>
+    <div class="deck-hint" style="margin-top:16px;display:flex;gap:14px;align-items:center;">
+      <span>右滑 → 喜欢贴星</span>
+      <span>·</span>
+      <span>下滑 ↓ 跳过</span>
+      <span>·</span>
+      <button id="btnHintUndo" type="button" class="dia-bracket" style="font-size:inherit;color:inherit;" title="点击或左滑撤回上一条">左滑 ← 撤回<span id="statUndoCount"></span></button>
+      <span>·</span>
+      <span>轻点卡片播放</span>
+    </div>
+  </section>
+
+  <!-- FULL-BLEED KINETIC VIRTUAL GRID -->
+  <main class="viewport" id="viewport" tabindex="0" style="display:none;">
+    <div class="grid-canvas" id="gridCanvas"></div>
+    <div class="empty-state" id="emptyState" style="display:none;">0 MATCHES</div>
+  </main>
+
+  <!-- REAL SPRING-PHYSICS CLUSTER OVERLAY -->
+  <div class="cluster-overlay" id="clusterOverlay" aria-hidden="true"></div>
+
+  <!-- DIA EDITORIAL DETAIL SHEET WITH LIVE KINETIC AUDIO CANVAS -->
+  <aside class="drawer" id="detailDrawer" aria-label="同类音频集合面板">
+    <div class="drawer-stage">
+      <canvas id="kineticCanvas"></canvas>
+      <div class="stage-overlay">
+        <div class="stage-top">
+          <span id="drawerKicker">INDEX / TOPIC</span>
+          <div style="display:flex;gap:12px;">
+            <button id="drawerSwitchDim" type="button">[ 切换维度 ]</button>
+            <button id="drawerClose" type="button">[ Close ]</button>
+          </div>
+        </div>
+        <div>
+          <div class="stage-title" id="drawerTitle">—</div>
+          <div class="stage-meta" id="drawerMeta"></div>
+        </div>
+      </div>
+    </div>
+    <div class="drawer-list" id="drawerList"></div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const TOTAL_ITEMS = 10000;
+    const K_NEIGHBORS = 16;
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function() {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const TOPIC_CLUSTERS = [
+      { id: 0, name: '甄嬛传名场面', tag: '影视', emotion: '讥讽', templates: ['臣妾做不到啊', '这福气给你要不要', '翠果打烂她的嘴', '粉色娇嫩你如今几岁', '逆风如解意'], prompts: ['皇上，臣妾真的做不到啊，您就饶了臣妾这一回吧。', '这福气给你要不要啊，我可真是消受不起这份恩宠。', '翠果，给我打烂她的嘴，看她以后还敢不敢胡说八道。', '粉色娇嫩，你如今几岁了，穿这么艳丽也不怕人笑话。'] },
+      { id: 1, name: '东北方言热梗', tag: '方言', emotion: '豪爽', templates: ['老铁这波没毛病', '整点儿烧烤配啤酒', '咱俩谁跟谁啊', '那必须安排明白', '瞅你那损出'], prompts: ['老铁这波操作真没毛病，双击六六六走起来就完了。', '大晚上别光坐着唠嗑，赶紧整点儿烧烤配冰镇啤酒。', '咱俩谁跟谁啊，这点小事儿还能让你自己扛着不成。', '你放心吧，明儿一早我就给你安排得明明白白的。'] },
+      { id: 2, name: '译制片经典腔', tag: '译制', emotion: '戏剧', templates: ['哦我的老伙计', '上帝啊你在开玩笑吗', '瞧瞧你干的好事', '我发誓要踢你的屁股', '亲爱的这太疯狂了'], prompts: ['哦，我的老伙计，我发誓这是我今年听过最荒唐的主意。', '看在上帝的份上，亲爱的，你难道真的打算就这么离开吗？', '瞧瞧你干的好事，现在整个街区的警察都在找我们！', '噢，这简直太疯狂了，就像隔壁约翰逊太太烤糊的苹果派。'] },
+      { id: 3, name: '二次元傲娇元气', tag: '二次元', emotion: '傲娇', templates: ['才不是特意为你做的', '笨蛋快看这边啦', '哼勉强原谅你一次', '前辈今天也要加油哦', '不要随便摸我头啦'], prompts: ['哼，我才不是特意为你做的便当呢，只是顺手多做了一份而已！', '笨蛋，发什么呆呀，再不出发电车就要开走了啦！', '勉强原谅你这一次吧，下不为例，听清楚了没有？', '前辈，今天也要元气满满地加油哦，我会一直为你应援的！'] },
+      { id: 4, name: '港片江湖语录', tag: '港片', emotion: '冷峻', templates: ['出来混迟早要还的', '三年之后又三年', '我是警察对不起', '阿sir我真系无辜', '做人最重要系开心'], prompts: ['出来混，迟早是要还的，今天这笔账咱们当面算清楚。', '明明说好是三年，三年之后又三年，都快十年了老大！', '对不起，我是警察。把枪放下，你已经没有退路了。', '做人呢，最重要的就是开心，呐，我下面给你吃吧。'] },
+      { id: 5, name: '播客深度干声', tag: '播客', emotion: '平静', templates: ['欢迎回到本期节目', '这里有个反直觉的现象', '我们先拆解底层逻辑', '很多听众在评论区问', '其实答案藏在细节里'], prompts: ['大家好，欢迎回到本期播客，今天我们来聊聊这个很有意思的话题。', '其实这里存在一个非常反直觉的现象，大多数人都忽略了第一层变量。', '如果我们把表象剥开，看它最底层的激励机制，事情就会变得非常清晰。'] },
+      { id: 6, name: '直播带货喊麦', tag: '带货', emotion: '亢奋', templates: ['所有女生听我口令', '三二一上链接', '今天破价宠粉到底', '手慢无拍完下架', '把公屏打在想要上'], prompts: ['所有姐妹听我口令，不要眨眼，三、二、一，直接上链接！', '今天品牌方老板就在现场，这个价格我们纯粹是亏本宠粉！', '最后两百单，手慢无，拍完立刻下架，后台绝不再补库存！'] },
+      { id: 7, name: '悬疑说书电台', tag: '悬疑', emotion: '低沉', templates: ['凌晨三点的楼梯声', '那扇门从来没开过', '档案袋里少了一页', '监控画面突然黑了', '故事要从雨夜说起'], prompts: ['凌晨三点零七分，空无一人的走廊里，突然响起了缓慢的脚步声。', '奇怪的是，这栋老楼住了二十年，四楼最里面那扇门从来没开过。', '他颤抖着翻开泛黄的档案袋，发现最关键的第七页被人撕掉了。'] },
+      { id: 8, name: '职场阴阳怪气', tag: '职场', emotion: '讽刺', templates: ['赋能抓手闭环对齐', '辛苦周末拉齐一下', '这个需求其实很简单', '我不是催你就是问问', '颗粒度还要再细化'], prompts: ['咱们这个季度重点是找准抓手，打通底层链路，形成业务闭环。', '不好意思周末打扰，这个方案周一早会要用，辛苦拉齐一下颗粒度。', '我真不是催你，就是随便问问，咱们这个排期大概什么时候能交付？'] },
+      { id: 9, name: '川渝暴躁老哥', tag: '方言', emotion: '暴躁', templates: ['你娃莫挨老子', '搞快点嘛磨蹭啥子', '巴适得板安逸惨了', '脑壳痛得很哟', '今天必须整顿火锅'], prompts: ['你娃莫挨老子，大热天的挤到一堆你觉得很巴适是吧？', '搞快点嘛，都几点钟了还在那儿慢慢腾腾地化妆，车都要跑了！', '这家老巷子里的火锅简直巴适得板，毛肚七上八下安逸惨了！'] },
+      { id: 10, name: '粤语市井茶楼', tag: '方言', emotion: '松弛', templates: ['靓仔饮啖茶先啦', '唔好意思借过少少', '今日天气真系几好', '食个菠萝油配奶茶', '得闲一齐去行山'], prompts: ['靓仔，唔使咁急嘅，坐低饮啖靓茶食笼虾饺先啦。', '唔好意思借过少少，前面落车嘅朋友请准备行去车门。', '老板，要个热奶茶少甜走冰，再加个新鲜出炉嘅菠萝油！'] },
+      { id: 11, name: '纪录片沉稳旁白', tag: '旁白', emotion: '庄重', templates: ['又到了交配的季节', '横断山脉的晨雾散去', '匠人凝视着手中的木料', '历经千年的风沙侵蚀', '大自然的馈赠从不吝啬'], prompts: ['春天来了，万物复苏，草原上又到了充满生机与迁徙的季节。', '清晨六点，横断山脉的薄雾缓缓散去，第一缕阳光照亮了古老的村落。', '高端的食材，往往只需要采用最朴素的烹饪方式，静待时间的转化。'] },
+      { id: 12, name: '新闻播音干声', tag: '播音', emotion: '正式', templates: ['观众朋友大家好', '据最新气象数据显示', '本台记者前方报道', '持续推动高质量发展', '下面请看详细内容'], prompts: ['各位观众大家好，欢迎收看今天的新闻播报，下面为您播送重要资讯。', '据最新气象监测数据显示，未来三天我国中东部地区将迎来明显降温。', '下面我们连线正在活动现场的本台记者，了解一下最新的进展情况。'] },
+      { id: 13, name: '游戏语音播报', tag: '游戏', emotion: '燃向', templates: ['敌军还有五秒到达', '稳住我们能赢', '全军出击不要怂', '恭喜触发隐藏结局', '请求集合打大龙'], prompts: ['敌军还有五秒到达战场，请做好准备，全军出击！', '兄弟们稳住心态，别浪，等我复活这一波团战咱们完全能赢！', '恭喜探索者触发隐藏支线结局，已为你解锁限定称号与专属语音包。'] },
+      { id: 14, name: '脱口秀犀利吐槽', tag: '脱口秀', emotion: '吐槽', templates: ['我当时整个人都懵了', '你说这事儿离不离谱', '当代年轻人的精神状态', '老板画的饼我都吃撑了', '真的会谢家人们'], prompts: ['我当时站在原地整个人都懵了，心想这剧情编剧都不敢这么写吧？', '你说这事儿离不离谱，我花钱买会员竟然是为了看专属定制广告！', '当代年轻人的精神状态非常稳定，主要表现在随时随地准备发疯。'] },
+      { id: 15, name: '霸总短剧台词', tag: '短剧', emotion: '霸道', templates: ['女人你在玩火', '天凉了让王氏破产吧', '三分钟我要她全部资料', '从来没有人敢这样跟我说话', '这片鱼塘被你承包了'], prompts: ['女人，你成功引起了我的注意，但你最好记住，不要轻易玩火。', '管家，给你三分钟时间，我要知道关于这个女孩的全部资料。', '天凉了，既然他们不懂规矩，那就让王氏集团明天从商界消失吧。'] },
+      { id: 16, name: '美食探店解说', tag: '美食', emotion: '愉悦', templates: ['一口下去直接爆汁', '这锅气隔着屏幕都香', '碳水脑袋狂喜现场', '藏在居民楼里的宝藏', '老板来份微辣多放葱'], prompts: ['哇，这一口咬下去外酥里嫩直接爆汁，满嘴都是浓郁的炭火香气！', '看看这个色泽和拉丝，碳水脑袋走到这儿根本挪不动脚步好吗！', '今天带大家钻进老小区，打卡这家开了二十五年的苍蝇馆子。'] },
+      { id: 17, name: '科技评测口播', tag: '科技', emotion: '客观', templates: ['实测帧率稳成一条直线', '这个刀法属实有点精准', '先说结论值不值得买', '续航表现超出预期', '散热模组做了重新堆叠'], prompts: ['废话不多说，先给结论：如果你是重度生产力用户，这代非常值得升级。', '经过半小时高负载烤机实测，核心帧率几乎稳成了一条直线，没有掉帧。', '拆开背板可以看到，今年工程师把均热板面积扩大了百分之三十。'] },
+      { id: 18, name: '深夜情感电台', tag: '电台', emotion: '温柔', templates: ['晚安陌生人', '你今天过得还好吗', '所有遗憾都是伏笔', '别太为难自己了', '窗外的风轻轻吹过'], prompts: ['嗨，此刻还没睡的你，今天过得还好吗？欢迎来到深夜声音角落。', '如果觉得累了，就允许自己按下暂停键，不必每件事都做到满分。', '晚安，屏幕前的陌生人，愿你明天醒来时，阳光刚好落在枕边。'] },
+      { id: 19, name: '传统评书演义', tag: '评书', emotion: '激昂', templates: ['话说天下大势', '欲知后事如何', '只见那人身高八尺', '说时迟那时快', '啪的一声惊堂木'], prompts: ['书接上回，话说那日风高月黑，城门之外突然杀出一队人马！', '说时迟那时快，只见他侧身一闪，顺手抄起案头宝剑便迎了上去。', '这正是：山雨欲来风满楼。欲知后事如何，且听下回分解！'] },
+      { id: 20, name: '抽象整活热梗', tag: '抽象', emotion: '魔性', templates: ['尊嘟假嘟这么离谱', '我直接一个滑跪', '遥遥领先无需多言', '主打一个真诚陪伴', '这泼天的富贵终于轮到我'], prompts: ['尊嘟假嘟？你居然连这么离谱的操作都能一把过，我直接滑跪佩服！', '家人们谁懂啊，这波泼天的富贵转了一大圈，终于轮到我头上了！', '别问，问就是主打一个真诚陪伴，情绪价值给你直接拉满到溢出。'] },
+      { id: 21, name: '武侠江湖侠客', tag: '武侠', emotion: '洒脱', templates: ['青山不改绿水长流', '阁下好俊的身手', '这壶烈酒敬江湖', '剑在人在剑亡人亡', '后会有期珍重'], prompts: ['青山不改，绿水长流，今日一别，咱们来日江湖再见！', '好俊的轻功身法，不知阁下师承何门何派，可否赐教一二？', '江湖路远，人心叵测，少侠此去江南务必万事小心，后会有期。'] },
+      { id: 22, name: '金融财经快评', tag: '财经', emotion: '理性', templates: ['核心逻辑在于流动性', '注意仓位与回撤控制', '财报超预期但指引偏弱', '周期拐点正在酝酿', '长期看估值回归'], prompts: ['从宏观视角看，这一轮资产重估的核心驱动力依然在于流动性边际改善。', '在波动率放大的窗口期，严格控制仓位和最大回撤比追逐弹性更重要。', '拉长五年周期来看，真正能穿越牛熊的还是具备稳定自由现金流的资产。'] },
+      { id: 23, name: '台湾腔甜妹日常', tag: '方言', emotion: '甜美', templates: ['真的假的啦好夸张', '机车欸你干嘛这样', '超赞的耶一定要试', '拜托帮我拍一张啦', '今天心情超级无敌好'], prompts: ['真的假的啦，你也太夸张了吧，我差点就要相信你讲的话了欸！', '你很机车欸，干嘛每次都挑我吃东西的时候偷拍人家啦！', '这家的黑糖珍珠鲜奶真的超赞的耶，甜度刚刚好，你一定要试试看！'] },
+      { id: 24, name: '亮剑名场面', tag: '影视', emotion: '激昂', templates: ['二营长你的意大利炮呢', '狭路相逢勇者胜', '老子打的就是精锐', '骑兵连进攻', '这仗打得真痛快'], prompts: ['二营长！你他娘的意大利炮呢？给我拉上来开炮！', '古代剑客们在与对手狭路相逢时，无论对手有多强大，都要亮出自己的宝剑！', '什么他娘的精锐，老子打的就是精锐，全团给我顶上去！', '独立团的弟兄们，狭路相逢勇者胜，这一仗必须打出咱们的气势！'] }
+    ];
+
+    const SOURCE_ENTITIES = [
+      { id: 0, name: '《甄嬛传》', category: '影视剧', ipMode: '试水公域', unbound: true },
+      { id: 1, name: '《亮剑》', category: '影视剧', ipMode: '试水公域', unbound: true },
+      { id: 2, name: '《武林外传》', category: '影视剧', ipMode: '试水公域', unbound: true },
+      { id: 3, name: '《狂飙》', category: '影视剧', ipMode: '试水公域', unbound: true },
+      { id: 4, name: '《让子弹飞》', category: '影视剧', ipMode: '试水公域', unbound: true },
+      { id: 5, name: '《无间道》', category: '影视剧', ipMode: '试水公域', unbound: true },
+      { id: 6, name: '《舌尖上的中国》', category: '纪录片', ipMode: '试水公域', unbound: true },
+      { id: 7, name: '《河西走廊》', category: '纪录片', ipMode: '试水公域', unbound: true },
+      { id: 8, name: '《航拍中国》', category: '纪录片', ipMode: '试水公域', unbound: true },
+      { id: 9, name: '《动物世界》旁白', category: '纪录片', ipMode: '试水公域', unbound: true },
+      { id: 10, name: '@影视飓风·旁白风', category: '自媒体博主', ipMode: '博主声源', unbound: false },
+      { id: 11, name: '@罗翔说刑法·普法风', category: '自媒体博主', ipMode: '博主声源', unbound: false },
+      { id: 12, name: '@美食作家王刚·解说风', category: '自媒体博主', ipMode: '博主声源', unbound: false },
+      { id: 13, name: '@半佛仙人·快评风', category: '自媒体博主', ipMode: '博主声源', unbound: false },
+      { id: 14, name: '@东北雨姐·方言梗', category: '自媒体博主', ipMode: '博主声源', unbound: false },
+      { id: 15, name: '@川渝老哥·日常切片', category: '自媒体博主', ipMode: '博主声源', unbound: false },
+      { id: 16, name: '@小宇宙·商业播客', category: '播客/电台', ipMode: '试水公域', unbound: true },
+      { id: 17, name: '@深夜声音电台', category: '播客/电台', ipMode: '试水公域', unbound: true },
+      { id: 18, name: '@上译经典译制片', category: '译制/二次元', ipMode: '试水公域', unbound: true },
+      { id: 19, name: '@二次元配音社', category: '译制/二次元', ipMode: '博主声源', unbound: false }
+    ];
+
+    const TOPIC_TO_SOURCES = {
+      0: [0], 1: [14], 2: [18], 3: [19], 4: [5, 4], 5: [16, 11],
+      6: [14, 15], 7: [17, 16], 8: [13, 11], 9: [15], 10: [5],
+      11: [6, 7, 8, 9], 12: [7, 8], 13: [19, 10], 14: [13, 2],
+      15: [3, 0], 16: [6, 12], 17: [10], 18: [17], 19: [2, 1],
+      20: [13, 14, 15], 21: [2, 4], 22: [13, 16], 23: [19, 17], 24: [1]
+    };
+
+    const VOICE_CLUSTERS = [
+      { id: 0, name: '磁性青叔音', pitch: 135, f1: 420, f2: 1180 },
+      { id: 1, name: '清冷御姐音', pitch: 215, f1: 520, f2: 1650 },
+      { id: 2, name: '元气少女音', pitch: 285, f1: 680, f2: 2150 },
+      { id: 3, name: '清澈少年音', pitch: 195, f1: 560, f2: 1750 },
+      { id: 4, name: '低沉烟嗓叔', pitch: 108, f1: 370, f2: 980 },
+      { id: 5, name: '译制男中音', pitch: 128, f1: 440, f2: 1120 },
+      { id: 6, name: '标准播音男', pitch: 142, f1: 460, f2: 1260 },
+      { id: 7, name: '知性播音女', pitch: 228, f1: 550, f2: 1720 },
+      { id: 8, name: '豪爽东北腔', pitch: 168, f1: 510, f2: 1420 },
+      { id: 9, name: '暴躁川渝哥', pitch: 176, f1: 530, f2: 1480 },
+      { id: 10, name: '港味茶楼叔', pitch: 148, f1: 480, f2: 1340 },
+      { id: 11, name: '软糯台湾妹', pitch: 268, f1: 640, f2: 2040 },
+      { id: 12, name: '电台低音炮', pitch: 98, f1: 350, f2: 920 },
+      { id: 13, name: '沙哑老江湖', pitch: 116, f1: 390, f2: 1050 },
+      { id: 14, name: '娇俏萝莉音', pitch: 315, f1: 740, f2: 2350 },
+      { id: 15, name: '干练新闻女', pitch: 240, f1: 580, f2: 1840 }
+    ];
+
+    const PLATFORMS = ['B站', '抖音', '小红书', '小宇宙', '微博', '喜马拉雅'];
+    const EMOTIONS = ['讥讽', '豪爽', '戏剧', '傲娇', '冷峻', '平静', '亢奋', '低沉', '讽刺', '暴躁', '松弛', '庄重', '正式', '燃向', '吐槽', '霸道', '愉悦', '客观', '温柔', '激昂', '魔性', '洒脱', '理性', '甜美'];
+    const LICENSE_TIERS = ['CC0', 'CC-BY', 'CC-BY-SA', 'RESEARCH', 'FAIR-USE'];
+    const SUFFIXES = ['原声', '干声', '高能', '切片', '名台词', '无BGM', '去噪', '口播'];
+
+    function generateMockDataset() {
+      const rand = mulberry32(20261208);
+      const items = new Array(TOTAL_ITEMS);
+      const topicBuckets = Array.from({ length: TOPIC_CLUSTERS.length }, () => []);
+      const voiceBuckets = Array.from({ length: VOICE_CLUSTERS.length }, () => []);
+      const sourceBuckets = Array.from({ length: SOURCE_ENTITIES.length }, () => []);
+
+      for (let i = 0; i < TOTAL_ITEMS; i++) {
+        const tc = TOPIC_CLUSTERS[Math.floor(rand() * TOPIC_CLUSTERS.length)];
+        const vc = VOICE_CLUSTERS[Math.floor(rand() * VOICE_CLUSTERS.length)];
+        const srcCandidates = TOPIC_TO_SOURCES[tc.id] || [0];
+        const srcEntity = SOURCE_ENTITIES[srcCandidates[Math.floor(rand() * srcCandidates.length)]];
+        const tpl = tc.templates[Math.floor(rand() * tc.templates.length)];
+        const sfx = SUFFIXES[Math.floor(rand() * SUFFIXES.length)];
+        const basePrompt = tc.prompts[Math.floor(rand() * tc.prompts.length)];
+        const year = 2021 + Math.floor(rand() * 6);
+        const platform = PLATFORMS[Math.floor(rand() * PLATFORMS.length)];
+        const licenseIdx = rand() < 0.42 ? Math.floor(rand() * 3) : (3 + Math.floor(rand() * 2));
+        const license_tier = LICENSE_TIERS[licenseIdx];
+        const duration_ms = Math.floor(2200 + rand() * 8800);
+        const dnsmos = +(3.45 + rand() * 1.02).toFixed(2);
+        const idStr = String(i + 1).padStart(4, '0');
+
+        // Deterministic DIA visual specimen parameters (tone 0..3, motif 0..2, acoustic bars)
+        const tone = (tc.id * 3 + vc.id + (rand() < 0.35 ? 1 : 0)) % 4;
+        const motif = Math.floor(rand() * 3); // 0: giant glyph, 1: stacked kinetic echo, 2: slit-scan barcode
+        const bars = Array.from({ length: 12 }, () => 18 + Math.floor(rand() * 78));
+
+        items[i] = {
+          id: i,
+          code: idStr,
+          title: `${tpl} · ${sfx}`,
+          glyph: tpl.slice(0, 2),
+          tone,
+          motif,
+          bars,
+          duration_ms,
+          duration_str: `${(duration_ms / 1000).toFixed(1)}s`,
+          dnsmos,
+          prompt_text: basePrompt,
+          tags: [tc.tag, vc.name, tc.emotion],
+          topicClusterId: tc.id,
+          topicName: tc.name,
+          voiceClusterId: vc.id,
+          voiceName: vc.name,
+          sourceEntityId: srcEntity.id,
+          sourceEntity: srcEntity.name,
+          sourceCategory: srcEntity.category,
+          ipMode: srcEntity.ipMode,
+          isUnboundTrial: srcEntity.unbound,
+          emotion: tc.emotion,
+          year,
+          platform,
+          license_tier,
+          isCC: licenseIdx < 3,
+          audio_url: `./audio/pack_${String(tc.id).padStart(2, '0')}/${idStr}.webm`,
+          searchBlob: `${idStr} ${tpl} ${sfx} ${basePrompt} ${tc.name} ${vc.name} ${srcEntity.name} ${srcEntity.category} ${srcEntity.ipMode} ${tc.tag} ${tc.emotion} ${platform} ${year}`.toLowerCase()
+        };
+
+        topicBuckets[tc.id].push(i);
+        voiceBuckets[vc.id].push(i);
+        sourceBuckets[srcEntity.id].push(i);
+      }
+
+      const topicNeighbors = new Uint16Array(TOTAL_ITEMS * K_NEIGHBORS);
+      const voiceNeighbors = new Uint16Array(TOTAL_ITEMS * K_NEIGHBORS);
+      const sourceNeighbors = new Uint16Array(TOTAL_ITEMS * K_NEIGHBORS);
+
+      for (let i = 0; i < TOTAL_ITEMS; i++) {
+        const fill = (bucket, target, mult, stride) => {
+          const len = bucket.length;
+          const start = (i * mult + 13) % len;
+          const base = i * K_NEIGHBORS;
+          let added = 0;
+          for (let step = 0; added < K_NEIGHBORS && step < len; step++) {
+            const cand = bucket[(start + step * stride) % len];
+            if (cand !== i) target[base + added++] = cand;
+          }
+        };
+        fill(topicBuckets[items[i].topicClusterId], topicNeighbors, 7, 3);
+        fill(voiceBuckets[items[i].voiceClusterId], voiceNeighbors, 11, 5);
+        fill(sourceBuckets[items[i].sourceEntityId], sourceNeighbors, 13, 7);
+      }
+
+      return { items, topicNeighbors, voiceNeighbors, sourceNeighbors };
+    }
+
+    const DATA = generateMockDataset();
+
+    /* =========================================================================
+       WEB AUDIO SINGLETON ENGINE (LRU 50 + 20ms FADE + REAL FFT SPECTRUM)
+       ========================================================================= */
+    class AudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.analyser = null;
+        this.freqData = null;
+        this.lru = new Map();
+        this.maxCache = 50;
+        this.current = null;
+        this.volume = 0.75;
+        this.rafId = null;
+        this.listeners = new Set();
+      }
+
+      ensureContext() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AC();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = this.volume;
+          this.analyser = this.ctx.createAnalyser();
+          this.analyser.fftSize = 128;
+          this.analyser.smoothingTimeConstant = 0.72;
+          this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+          this.masterGain.connect(this.analyser);
+          this.analyser.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      }
+
+      setVolume(v) {
+        this.volume = Math.max(0, Math.min(1, v));
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.015);
+        }
+      }
+
+      getCached(id) {
+        if (!this.lru.has(id)) return null;
+        const buf = this.lru.get(id);
+        this.lru.delete(id);
+        this.lru.set(id, buf);
+        return buf;
+      }
+
+      putCached(id, buf) {
+        if (this.lru.has(id)) this.lru.delete(id);
+        this.lru.set(id, buf);
+        if (this.lru.size > this.maxCache) this.lru.delete(this.lru.keys().next().value);
+      }
+
+      synthesizeBuffer(item) {
+        this.ensureContext();
+        const sr = this.ctx.sampleRate;
+        const durSec = Math.min(3.4, Math.max(1.5, item.duration_ms / 1000 * 0.44));
+        const length = Math.floor(sr * durSec);
+        const buf = this.ctx.createBuffer(1, length, sr);
+        const ch = buf.getChannelData(0);
+
+        const vc = VOICE_CLUSTERS[item.voiceClusterId];
+        const rng = mulberry32(item.id * 9973 + 17);
+        const syllables = 5 + Math.floor(rng() * 5);
+        const sylDur = durSec / syllables;
+        const baseF0 = vc.pitch * (0.93 + rng() * 0.14);
+
+        let p1 = 0, p2 = 0, p3 = 0;
+        for (let i = 0; i < length; i++) {
+          const t = i / sr;
+          const sylIdx = Math.floor(t / sylDur);
+          const localT = (t - sylIdx * sylDur) / sylDur;
+          const pauseGap = localT > 0.84 ? 0 : Math.sin(Math.min(1, localT / 0.84) * Math.PI);
+          const env = Math.pow(Math.max(0, pauseGap), 0.72);
+          const tone = (item.id + sylIdx * 3) % 4;
+          const toneMult = tone === 0 ? 1.06 : tone === 1 ? 0.92 + 0.24 * localT : tone === 2 ? 0.96 - 0.16 * Math.sin(localT * Math.PI) : 1.16 - 0.28 * localT;
+
+          const f0 = baseF0 * toneMult * (1 + 0.008 * Math.sin(2 * Math.PI * 5.5 * t));
+          p1 += (2 * Math.PI * f0) / sr;
+          p2 += (2 * Math.PI * vc.f1) / sr;
+          p3 += (2 * Math.PI * vc.f2) / sr;
+
+          const glottal = Math.sin(p1) + 0.45 * Math.sin(2 * p1) + 0.22 * Math.sin(3 * p1);
+          const formant = 0.55 * Math.sin(p2) + 0.28 * Math.sin(p3);
+          const edge = Math.min(1, i / (sr * 0.01), (length - 1 - i) / (sr * 0.01));
+          ch[i] = (glottal * 0.48 + formant * 0.34) * env * 0.36 * edge;
+        }
+        return buf;
+      }
+
+      async getOrLoadBuffer(item) {
+        let buf = this.getCached(item.id);
+        if (buf) return buf;
+        buf = this.synthesizeBuffer(item);
+        this.putCached(item.id, buf);
+        return buf;
+      }
+
+      stop() {
+        if (!this.current || !this.ctx) return;
+        const prev = this.current;
+        this.current = null;
+        const now = this.ctx.currentTime;
+        try {
+          prev.gain.gain.cancelScheduledValues(now);
+          prev.gain.gain.setValueAtTime(Math.max(0.0001, prev.gain.gain.value), now);
+          prev.gain.gain.linearRampToValueAtTime(0.0001, now + 0.020);
+          prev.source.stop(now + 0.024);
+        } catch (_) {}
+        this.stopMeterLoop();
+        this.emit({ playingId: null, progress: 0, level: 0, bins: null });
+      }
+
+      async play(item) {
+        this.ensureContext();
+        if (this.current) {
+          const prev = this.current;
+          const now = this.ctx.currentTime;
+          try {
+            prev.gain.gain.cancelScheduledValues(now);
+            prev.gain.gain.setValueAtTime(Math.max(0.0001, prev.gain.gain.value), now);
+            prev.gain.gain.linearRampToValueAtTime(0.0001, now + 0.020);
+            prev.source.stop(now + 0.024);
+          } catch (_) {}
+          this.current = null;
+        }
+
+        const buf = await this.getOrLoadBuffer(item);
+        const now = this.ctx.currentTime;
+        const source = this.ctx.createBufferSource();
+        source.buffer = buf;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(1.0, now + 0.012);
+
+        source.connect(gain);
+        gain.connect(this.masterGain);
+        source.start(now);
+
+        const active = { id: item.id, source, gain, startTime: now, duration: buf.duration };
+        this.current = active;
+        source.onended = () => {
+          if (this.current === active) {
+            this.current = null;
+            this.stopMeterLoop();
+            this.emit({ playingId: null, progress: 0, level: 0, bins: null });
+          }
+        };
+
+        this.startMeterLoop();
+        this.emit({ playingId: item.id, progress: 0, level: 0.25, bins: this.freqData });
+      }
+
+      startMeterLoop() {
+        if (this.rafId) return;
+        const tick = () => {
+          if (!this.current || !this.ctx) { this.rafId = null; return; }
+          const progress = Math.min(1, Math.max(0, (this.ctx.currentTime - this.current.startTime) / this.current.duration));
+          this.analyser.getByteFrequencyData(this.freqData);
+          let sum = 0;
+          for (let i = 0; i < 24; i++) sum += this.freqData[i];
+          const level = Math.min(1, (sum / (24 * 255)) * 1.8);
+          this.emit({ playingId: this.current.id, progress, level, bins: this.freqData });
+          this.rafId = requestAnimationFrame(tick);
+        };
+        this.rafId = requestAnimationFrame(tick);
+      }
+
+      stopMeterLoop() {
+        if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
+      }
+
+      subscribe(fn) {
+        this.listeners.add(fn);
+        return () => this.listeners.delete(fn);
+      }
+
+      emit(payload) {
+        for (const fn of this.listeners) fn(payload);
+      }
+
+      async exportWav(item, targetRate = 24000) {
+        const srcBuf = await this.getOrLoadBuffer(item);
+        const frameCount = Math.ceil(srcBuf.duration * targetRate);
+        const offline = new OfflineAudioContext(1, frameCount, targetRate);
+        const src = offline.createBufferSource();
+        src.buffer = srcBuf;
+        src.connect(offline.destination);
+        src.start(0);
+        const rendered = await offline.startRendering();
+        const samples = rendered.getChannelData(0);
+
+        const dataSize = samples.length * 2;
+        const ab = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(ab);
+        const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+        writeStr(0, 'RIFF'); view.setUint32(4, 36 + dataSize, true);
+        writeStr(8, 'WAVE'); writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+        view.setUint32(24, targetRate, true); view.setUint32(28, targetRate * 2, true);
+        view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+        writeStr(36, 'data'); view.setUint32(40, dataSize, true);
+
+        let offset = 44;
+        for (let i = 0; i < samples.length; i++) {
+          const s = Math.max(-1, Math.min(1, samples[i]));
+          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+          offset += 2;
+        }
+        return new Blob([ab], { type: 'audio/wav' });
+      }
+    }
+
+    const audioEngine = new AudioEngine();
+
+    /* =========================================================================
+       STATE & VIRTUAL GRID (< 200 DOM NODES)
+       ========================================================================= */
+    const GUTTER = 5;
+    const state = {
+      search: '',
+      dimension: 'topic',
+      sourceType: '',
+      creator: '',
+      emotion: '',
+      year: '',
+      unboundOnly: false,
+      ccOnly: false,
+      starredOnly: false,
+      viewMode: 'swipe', // 'swipe' (default Tinder) | 'grid' (10K index)
+      deckCursor: 0,
+      deckHistory: [], // { id, action: 'like' | 'pass', prevStarred: boolean }
+      starredIds: new Set(),
+      starCounts: new Uint16Array(TOTAL_ITEMS),
+      clientId: 'cli_' + Math.random().toString(36).slice(2, 8),
+      subbarOpen: false,
+      filteredIds: new Int32Array(TOTAL_ITEMS),
+      filteredCount: TOTAL_ITEMS,
+      cols: 7,
+      tileW: 180,
+      tileH: 54,
+      mountedNodes: new Map(),
+      nodePool: [],
+      mode: 'IDLE',
+      hoverPlayEnabled: true,
+      hoverPlayDelayMs: 450,
+      hoverPlayTimer: null,
+      hoverPlayEl: null,
+      hoverPreviewedId: null,
+      playSource: null, // 'click' | 'hover' | null
+      hoverTimer: null,
+      hoverAnchorId: null,
+      lockedAnchorId: null,
+      playingId: null
+    };
+    for (let i = 0; i < TOTAL_ITEMS; i++) state.filteredIds[i] = i;
+
+    const deckStage = document.getElementById('deckStage');
+    const deckStack = document.getElementById('deckStack');
+    const viewSwipeBtn = document.getElementById('viewSwipe');
+    const viewGridBtn = document.getElementById('viewGrid');
+    const viewport = document.getElementById('viewport');
+    const gridCanvas = document.getElementById('gridCanvas');
+    const emptyState = document.getElementById('emptyState');
+    const clusterOverlay = document.getElementById('clusterOverlay');
+    const detailDrawer = document.getElementById('detailDrawer');
+    const drawerKicker = document.getElementById('drawerKicker');
+    const drawerTitle = document.getElementById('drawerTitle');
+    const drawerMeta = document.getElementById('drawerMeta');
+    const drawerList = document.getElementById('drawerList');
+    const statMatched = document.getElementById('statMatched');
+    const statPlaying = document.getElementById('statPlaying');
+    const statPlayingTitle = document.getElementById('statPlayingTitle');
+    const subbar = document.getElementById('subbar');
+    const btnToggleFilter = document.getElementById('btnToggleFilter');
+    const btnToggleSearch = document.getElementById('btnToggleSearch');
+    const toastEl = document.getElementById('toast');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    }
+
+    function getNeighbors(anchorId) {
+      const table = state.dimension === 'topic' ? DATA.topicNeighbors
+        : state.dimension === 'voice' ? DATA.voiceNeighbors
+        : DATA.sourceNeighbors;
+      const off = anchorId * K_NEIGHBORS;
+      const arr = new Array(K_NEIGHBORS);
+      for (let i = 0; i < K_NEIGHBORS; i++) arr[i] = table[off + i];
+      return arr;
+    }
+
+    function setSubbarOpen(open, focusSearch = false) {
+      state.subbarOpen = open;
+      subbar.classList.toggle('open', open);
+      deckStage.classList.toggle('subbar-open', open);
+      viewport.classList.toggle('subbar-open', open);
+      detailDrawer.classList.toggle('subbar-open', open);
+      btnToggleFilter.classList.toggle('active', open);
+      btnToggleSearch.classList.toggle('active', open && focusSearch);
+      computeGridMetrics();
+      renderVirtualGrid(false);
+      if (open && focusSearch) setTimeout(() => document.getElementById('searchInput').focus(), 20);
+    }
+
+    function computeGridMetrics() {
+      const w = viewport.clientWidth - GUTTER * 2;
+      let cols = 6;
+      if (w >= 1520) cols = 7;
+      else if (w >= 1200) cols = 6;
+      else if (w >= 960) cols = 5;
+      else if (w >= 720) cols = 4;
+      else if (w >= 520) cols = 3;
+      else if (w >= 390) cols = 1;
+      else cols = 1;
+
+      state.cols = cols;
+      state.tileW = Math.floor((w - GUTTER * (cols - 1)) / cols);
+      state.tileH = w < 520 ? 62 : 56;
+      const totalRows = Math.ceil(state.filteredCount / cols);
+      gridCanvas.style.height = `${totalRows * (state.tileH + GUTTER)}px`;
+    }
+
+    function renderArtHtml() {
+      return '';
+    }
+
+    const PLAY_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><polygon points="4,2 14,8 4,14"/></svg>';
+    const STOP_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9"/></svg>';
+    const STAR_OUTLINE_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><polygon points="8,1.6 10,5.7 14.5,6.3 11.2,9.4 12,13.9 8,11.7 4,13.9 4.8,9.4 1.5,6.3 6,5.7"/></svg>';
+    const STAR_FILLED_SVG = '<svg viewBox="0 0 16 16" fill="currentColor" stroke="currentColor" stroke-width="1" aria-hidden="true"><polygon points="8,1.6 10,5.7 14.5,6.3 11.2,9.4 12,13.9 8,11.7 4,13.9 4.8,9.4 1.5,6.3 6,5.7"/></svg>';
+
+    // Restore persisted stars & initialize BroadcastChannel for instant multi-tab sync
+    try {
+      const raw = localStorage.getItem('dia_tts_starred_ids');
+      if (raw) JSON.parse(raw).forEach((id) => {
+        const n = Number(id);
+        state.starredIds.add(n);
+        state.starCounts[n] = Math.max(1, state.starCounts[n]);
+      });
+    } catch (_) {}
+
+    const starChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('dia_tts_stars_v1') : null;
+    if (starChannel) {
+      starChannel.onmessage = (ev) => {
+        const msg = ev.data;
+        if (!msg || msg.clientId === state.clientId) return;
+        applyRemoteStarEvent(msg);
+      };
+    }
+
+    function applyRemoteStarEvent({ id, starred, starCount }) {
+      if (starred) state.starredIds.add(id);
+      else state.starredIds.delete(id);
+      if (typeof starCount === 'number') state.starCounts[id] = starCount;
+      syncStarCounter();
+      const gridEl = state.mountedNodes.get(id);
+      if (gridEl) syncTileState(gridEl, id);
+      const clEl = clusterOverlay.querySelector(`.cluster-tile[data-id="${id}"]`);
+      if (clEl) syncTileState(clEl, id);
+      if (state.starredOnly) applyFilters();
+    }
+
+    function syncStarCounter() {
+      const el = document.getElementById('statStarCount');
+      if (el) el.textContent = String(state.starredIds.size);
+    }
+
+    // Optimistic UI + Idempotent mutation payload + BroadcastChannel + Backend Hook
+    function toggleStar(id) {
+      const nextStarred = !state.starredIds.has(id);
+      if (nextStarred) {
+        state.starredIds.add(id);
+        state.starCounts[id] = state.starCounts[id] + 1;
+      } else {
+        state.starredIds.delete(id);
+        state.starCounts[id] = Math.max(0, state.starCounts[id] - 1);
+      }
+
+      try {
+        localStorage.setItem('dia_tts_starred_ids', JSON.stringify(Array.from(state.starredIds)));
+      } catch (_) {}
+      syncStarCounter();
+
+      const item = DATA.items[id];
+      const payload = {
+        mutation_id: `${state.clientId}_${Date.now()}_${id}`,
+        clientId: state.clientId,
+        id,
+        code: item.code,
+        starred: nextStarred,
+        starCount: state.starCounts[id],
+        timestamp: Date.now()
+      };
+      if (starChannel) starChannel.postMessage(payload);
+      if (typeof window.onDiaStarChange === 'function') {
+        try { window.onDiaStarChange(payload); } catch (_) {}
+      }
+      if (window.__DIA_STAR_ENDPOINT__) {
+        fetch(window.__DIA_STAR_ENDPOINT__, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }).catch(() => {});
+      }
+
+      const gridEl = state.mountedNodes.get(id);
+      if (gridEl) syncTileState(gridEl, id);
+      const clEl = clusterOverlay.querySelector(`.cluster-tile[data-id="${id}"]`);
+      if (clEl) syncTileState(clEl, id);
+      if (state.mode === 'LOCKED_DETAIL') {
+        const dBtn = drawerList.querySelector(`.d-item[data-id="${id}"] button[data-action="star"]`);
+        if (dBtn) dBtn.textContent = nextStarred ? `[ ★ ${state.starCounts[id]} ]` : '[ ☆ 贴星 ]';
+      }
+      if (state.starredOnly && !nextStarred) applyFilters();
+      showToast(nextStarred ? `★ 已贴小星星：${item.code}` : `☆ 已取消星标：${item.code}`);
+    }
+
+    // Zero-GC DOM Recycling Pool: reuse pooled nodes & update textContent only
+    function acquireTileNode() {
+      if (state.nodePool.length > 0) {
+        const pooled = state.nodePool.pop();
+        pooled.style.display = '';
+        return pooled;
+      }
+      const el = document.createElement('div');
+      el.className = 'tile';
+      el.innerHTML = `
+        <button class="tile-play-btn" type="button" data-role="play">${PLAY_SVG}</button>
+        <div class="tile-body" data-role="cluster" title="点击聚类查看相似音频">
+          <div class="tile-title"></div>
+          <div class="tile-foot">
+            <span class="tile-src"></span>
+            <span class="tile-dur"></span>
+          </div>
+        </div>
+        <button class="tile-star-btn" type="button" data-role="star" title="贴小星星收藏">${STAR_OUTLINE_SVG}</button>
+        <div class="tile-progress"></div>
+      `;
+      el._refs = {
+        playBtn: el.querySelector('.tile-play-btn'),
+        starBtn: el.querySelector('.tile-star-btn'),
+        titleEl: el.querySelector('.tile-title'),
+        srcEl: el.querySelector('.tile-src'),
+        durEl: el.querySelector('.tile-dur'),
+        progEl: el.querySelector('.tile-progress'),
+        boundId: -1,
+        boundDim: '',
+        lastPlaying: false,
+        lastStarred: false,
+        lastStarCount: -1
+      };
+      gridCanvas.appendChild(el);
+      return el;
+    }
+
+    function bindTileNode(el, item) {
+      const r = el._refs;
+      if (r.boundId !== item.id || r.boundDim !== state.dimension) {
+        const sub = state.dimension === 'voice' ? item.voiceName : item.sourceEntity;
+        el.dataset.id = String(item.id);
+        r.titleEl.textContent = item.title;
+        r.srcEl.textContent = `${item.code} · ${sub}`;
+        r.durEl.textContent = item.duration_str;
+        r.playBtn.setAttribute('aria-label', `播放 ${item.title}`);
+        r.boundId = item.id;
+        r.boundDim = state.dimension;
+      }
+    }
+
+    function syncTileState(el, id) {
+      const isPlaying = state.playingId === id;
+      const isLocked = state.lockedAnchorId === id;
+      const isStarred = state.starredIds.has(id);
+      const starCount = state.starCounts[id] || 0;
+      el.classList.toggle('is-playing', isPlaying);
+      el.classList.toggle('is-locked', isLocked);
+      const starMarkup = (isStarred ? STAR_FILLED_SVG : STAR_OUTLINE_SVG) + (starCount > 0 ? `<span>${starCount}</span>` : '');
+      const r = el._refs;
+      if (r) {
+        if (r.lastPlaying !== isPlaying) {
+          r.playBtn.innerHTML = isPlaying ? STOP_SVG : PLAY_SVG;
+          r.lastPlaying = isPlaying;
+        }
+        if (r.lastStarred !== isStarred || r.lastStarCount !== starCount) {
+          r.starBtn.innerHTML = starMarkup;
+          r.starBtn.classList.toggle('is-starred', isStarred);
+          r.lastStarred = isStarred;
+          r.lastStarCount = starCount;
+        }
+        if (!isPlaying) r.progEl.style.width = '0%';
+      } else {
+        const btn = el.querySelector('.tile-play-btn');
+        if (btn) btn.innerHTML = isPlaying ? STOP_SVG : PLAY_SVG;
+        const sBtn = el.querySelector('.tile-star-btn');
+        if (sBtn) {
+          sBtn.innerHTML = starMarkup;
+          sBtn.classList.toggle('is-starred', isStarred);
+        }
+        if (!isPlaying) {
+          const prog = el.querySelector('.tile-progress');
+          if (prog) prog.style.width = '0%';
+        }
+      }
+    }
+
+    const neededIdsScratch = new Set();
+
+    function renderVirtualGrid(forceReset = false) {
+      if (forceReset) {
+        for (const node of state.mountedNodes.values()) {
+          node.style.display = 'none';
+          node._refs.boundId = -1;
+          state.nodePool.push(node);
+        }
+        state.mountedNodes.clear();
+      }
+      if (state.filteredCount === 0) {
+        gridCanvas.style.height = '0px';
+        emptyState.style.display = 'block';
+        return;
+      }
+      emptyState.style.display = 'none';
+
+      const scrollTop = viewport.scrollTop;
+      const viewH = viewport.clientHeight;
+      const { cols, tileW, tileH, filteredCount, filteredIds } = state;
+      const strideX = tileW + GUTTER;
+      const strideY = tileH + GUTTER;
+      const totalRows = Math.ceil(filteredCount / cols);
+      const startRow = Math.max(0, Math.floor(scrollTop / strideY) - 2);
+      const endRow = Math.min(totalRows - 1, Math.ceil((scrollTop + viewH) / strideY) + 2);
+      const startIndex = startRow * cols;
+      const endIndex = Math.min(filteredCount - 1, (endRow + 1) * cols - 1);
+
+      neededIdsScratch.clear();
+      for (let idx = startIndex; idx <= endIndex; idx++) neededIdsScratch.add(filteredIds[idx]);
+
+      // Recycle out-of-viewport nodes back into pool (zero DOM destruction)
+      for (const [id, node] of state.mountedNodes.entries()) {
+        if (!neededIdsScratch.has(id)) {
+          node.style.display = 'none';
+          state.nodePool.push(node);
+          state.mountedNodes.delete(id);
+        }
+      }
+
+      for (let idx = startIndex; idx <= endIndex; idx++) {
+        const id = filteredIds[idx];
+        const x = (idx % cols) * strideX;
+        const y = Math.floor(idx / cols) * strideY;
+        let el = state.mountedNodes.get(id);
+        if (!el) {
+          el = acquireTileNode();
+          state.mountedNodes.set(id, el);
+        }
+        bindTileNode(el, DATA.items[id]);
+        el.style.width = `${tileW}px`;
+        el.style.height = `${tileH}px`;
+        el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        syncTileState(el, id);
+      }
+    }
+
+    /* =========================================================================
+       REAL HOOKE'S LAW SPRING PHYSICS CLUSTER ENGINE (60fps rAF)
+       ========================================================================= */
+    const RING_OFFSETS = [
+      [-1, -1], [0, -1], [1, -1],
+      [1, 0],            [-1, 0],
+      [-1, 1],  [0, 1],  [1, 1],
+      [0, -2], [2, 0], [0, 2], [-2, 0],
+      [-1, -2], [1, -2], [2, -1], [-2, 1]
+    ];
+
+    let springBodies = [];
+    let springRaf = null;
+    let pointerOffset = { x: 0, y: 0 };
+
+    function stopSpringLoop() {
+      if (springRaf) { cancelAnimationFrame(springRaf); springRaf = null; }
+    }
+
+    function runSpringLoop(onSettled) {
+      stopSpringLoop();
+      const stiffness = 0.16;
+      const damping = 0.76;
+
+      const step = () => {
+        let moving = false;
+        const now = performance.now();
+
+        for (let i = 0; i < springBodies.length; i++) {
+          const b = springBodies[i];
+          if (now < b.startAt) { moving = true; continue; }
+
+          const px = pointerOffset.x * b.parallax;
+          const py = pointerOffset.y * b.parallax;
+          const ax = (b.tx + px - b.x) * stiffness;
+          const ay = (b.ty + py - b.y) * stiffness;
+          const as = (b.ts - b.s) * 0.18;
+          const ao = (b.to - b.o) * 0.22;
+
+          b.vx = (b.vx + ax) * damping;
+          b.vy = (b.vy + ay) * damping;
+          b.vs = (b.vs + as) * 0.72;
+
+          b.x += b.vx;
+          b.y += b.vy;
+          b.s += b.vs;
+          b.o += ao;
+
+          b.el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) scale(${b.s.toFixed(3)})`;
+          b.el.style.opacity = Math.max(0, Math.min(1, b.o)).toFixed(3);
+
+          if (Math.abs(b.vx) > 0.08 || Math.abs(b.vy) > 0.08 || Math.abs(b.tx + px - b.x) > 0.35 || Math.abs(b.ty + py - b.y) > 0.35 || Math.abs(b.to - b.o) > 0.02) {
+            moving = true;
+          }
+        }
+
+        if (moving) {
+          springRaf = requestAnimationFrame(step);
+        } else {
+          springRaf = null;
+          if (onSettled) onSettled();
+        }
+      };
+      springRaf = requestAnimationFrame(step);
+    }
+
+    function cancelHoverDebounce() {
+      if (state.hoverTimer) { clearTimeout(state.hoverTimer); state.hoverTimer = null; }
+    }
+
+    function dismissCluster(immediate = false) {
+      cancelHoverDebounce();
+      if (state.mode === 'LOCKED_DETAIL') return;
+      gridCanvas.classList.remove('is-dimmed');
+      pointerOffset = { x: 0, y: 0 };
+
+      if (immediate || springBodies.length === 0) {
+        stopSpringLoop();
+        springBodies = [];
+        clusterOverlay.innerHTML = '';
+        state.hoverAnchorId = null;
+        state.mode = 'IDLE';
+        return;
+      }
+
+      const now = performance.now();
+      for (const b of springBodies) {
+        b.tx = b.ox;
+        b.ty = b.oy;
+        b.ts = b.inView ? 1 : 0.72;
+        b.to = 0;
+        b.parallax = 0;
+        b.startAt = now;
+      }
+      state.hoverAnchorId = null;
+      state.mode = 'IDLE';
+      runSpringLoop(() => {
+        if (state.mode !== 'CLUSTERED') {
+          springBodies = [];
+          clusterOverlay.innerHTML = '';
+        }
+      });
+    }
+
+    function openClusterOverlay(anchorId) {
+      if (state.mode === 'LOCKED_DETAIL') return;
+      const anchorEl = state.mountedNodes.get(anchorId);
+      if (!anchorEl) return;
+
+      const anchorRect = anchorEl.getBoundingClientRect();
+      const vpRect = viewport.getBoundingClientRect();
+      const w = Math.min(state.tileW, 196);
+      const h = state.tileH;
+      const stepX = w + 4;
+      const stepY = h + 4;
+
+      const minX = vpRect.left + stepX * 2 + 12;
+      const maxX = vpRect.right - stepX * 2 - w - 12;
+      const minY = vpRect.top + stepY * 2 + 12;
+      const maxY = vpRect.bottom - stepY * 2 - h - 12;
+      const cx = maxX > minX ? Math.max(minX, Math.min(maxX, anchorRect.left)) : anchorRect.left;
+      const cy = maxY > minY ? Math.max(minY, Math.min(maxY, anchorRect.top)) : anchorRect.top;
+
+      const neighborIds = getNeighbors(anchorId);
+      clusterOverlay.innerHTML = '';
+      springBodies = [];
+
+      const backdrop = document.createElement('div');
+      backdrop.className = 'cluster-backdrop';
+      backdrop.addEventListener('click', () => dismissCluster(false));
+      backdrop.addEventListener('mousemove', (e) => {
+        if (state.mode !== 'CLUSTERED') return;
+        const dx = (e.clientX - (cx + w / 2)) / (stepX * 2.5);
+        const dy = (e.clientY - (cy + h / 2)) / (stepY * 2.5);
+        pointerOffset.x = Math.max(-1, Math.min(1, dx)) * 5;
+        pointerOffset.y = Math.max(-1, Math.min(1, dy)) * 5;
+        if (!springRaf) runSpringLoop();
+      });
+      clusterOverlay.appendChild(backdrop);
+
+      const now = performance.now();
+
+      const addBody = (item, isAnchor, ox, oy, tx, ty, inView, delayMs, parallax) => {
+        const el = document.createElement('div');
+        el.className = 'cluster-tile' + (isAnchor ? ' is-anchor' : '') + (state.playingId === item.id ? ' is-playing' : '');
+        el.dataset.id = String(item.id);
+        el.style.width = `${w}px`;
+        el.style.height = `${h}px`;
+        const sub = state.dimension === 'topic' ? item.topicName : state.dimension === 'voice' ? item.voiceName : item.sourceEntity;
+        const isPlaying = state.playingId === item.id;
+        const isStarred = state.starredIds.has(item.id);
+        el.innerHTML = `
+          <button class="tile-play-btn" type="button" data-role="play" aria-label="播放 ${item.title}">${isPlaying ? STOP_SVG : PLAY_SVG}</button>
+          <div class="tile-body" data-role="detail" title="${isAnchor ? '点击展开完整台词与导出面板' : '点击以该条为中心展开详情'}">
+            <div class="tile-title">${item.title}</div>
+            <div class="tile-foot"><span class="tile-src">${item.code} · ${sub}</span><span>${isAnchor ? '[ 详情 ]' : item.duration_str}</span></div>
+          </div>
+          <button class="tile-star-btn ${isStarred ? 'is-starred' : ''}" type="button" data-role="star" title="贴小星星">${isStarred ? STAR_FILLED_SVG : STAR_OUTLINE_SVG}</button>
+          <div class="tile-progress"></div>
+        `;
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (e.target.closest('[data-role="play"]')) {
+            cancelHoverPlay();
+            if (state.playingId === item.id && state.playSource === 'click') {
+              state.playSource = null;
+              audioEngine.stop();
+            } else {
+              state.playSource = 'click';
+              audioEngine.play(item);
+            }
+            return;
+          }
+          if (e.target.closest('[data-role="star"]')) {
+            toggleStar(item.id);
+            return;
+          }
+          lockAndInspect(item.id);
+        });
+        clusterOverlay.appendChild(el);
+
+        const body = {
+          el, ox, oy, x: ox, y: oy, tx, ty,
+          vx: 0, vy: 0,
+          s: inView ? 1 : 0.72, ts: isAnchor ? 1.04 : 1, vs: 0,
+          o: inView ? 0.95 : 0, to: 1,
+          inView, parallax, startAt: now + delayMs
+        };
+        el.style.transform = `translate3d(${ox}px, ${oy}px, 0) scale(${body.s})`;
+        el.style.opacity = String(body.o);
+        springBodies.push(body);
+      };
+
+      // Anchor tile
+      addBody(DATA.items[anchorId], true, anchorRect.left, anchorRect.top, cx, cy, true, 0, 0.25);
+
+      // 16 neighbor tiles with rhythmic 10ms DIA jazz-tempo stagger
+      for (let i = 0; i < neighborIds.length; i++) {
+        const nid = neighborIds[i];
+        const [dx, dy] = RING_OFFSETS[i];
+        const tx = cx + dx * stepX;
+        const ty = cy + dy * stepY;
+        const existing = state.mountedNodes.get(nid);
+        let ox = anchorRect.left, oy = anchorRect.top, inView = false;
+        if (existing) {
+          const r = existing.getBoundingClientRect();
+          if (r.bottom >= vpRect.top && r.top <= vpRect.bottom) {
+            ox = r.left; oy = r.top; inView = true;
+          }
+        }
+        addBody(DATA.items[nid], false, ox, oy, tx, ty, inView, (i + 1) * 10, i < 8 ? 0.55 : 0.95);
+      }
+
+      gridCanvas.classList.add('is-dimmed');
+      state.hoverAnchorId = anchorId;
+      state.mode = 'CLUSTERED';
+      runSpringLoop();
+    }
+
+    /* =========================================================================
+       LIVE KINETIC TYPOGRAPHY + SLIT-SCAN FFT CANVAS IN DETAIL STAGE
+       ========================================================================= */
+    const kineticCanvas = document.getElementById('kineticCanvas');
+    const kCtx = kineticCanvas.getContext('2d');
+    let stageItem = null;
+
+    function drawKineticStage(bins, level) {
+      const rect = kineticCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.round(rect.width * dpr);
+      const h = Math.round(rect.height * dpr);
+      if (kineticCanvas.width !== w || kineticCanvas.height !== h) {
+        kineticCanvas.width = w;
+        kineticCanvas.height = h;
+      }
+
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      kCtx.clearRect(0, 0, w, h);
+
+      // Slit-scan FFT vertical rhythm bars across background
+      const barCount = 32;
+      const bw = w / barCount;
+      kCtx.fillStyle = dark ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.13)';
+      for (let i = 0; i < barCount; i++) {
+        const v = bins ? bins[i % bins.length] / 255 : (stageItem ? stageItem.bars[i % stageItem.bars.length] / 140 : 0.15);
+        const bh = Math.max(4 * dpr, v * h * 0.88);
+        kCtx.fillRect(i * bw + 1 * dpr, h - bh, Math.max(1, bw - 2 * dpr), bh);
+      }
+
+      // Restrained hairline baseline only (zero watermark noise)
+      kCtx.fillStyle = dark ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.18)';
+      kCtx.fillRect(0, h - 1 * dpr, w, 1 * dpr);
+    }
+
+    /* =========================================================================
+       LOCKED DETAIL DRAWER
+       ========================================================================= */
+    function lockAndInspect(anchorId) {
+      cancelHoverDebounce();
+      stopSpringLoop();
+      springBodies = [];
+      clusterOverlay.innerHTML = '';
+      gridCanvas.classList.remove('is-dimmed');
+
+      state.lockedAnchorId = anchorId;
+      state.mode = 'LOCKED_DETAIL';
+      stageItem = DATA.items[anchorId];
+      detailDrawer.classList.add('open');
+      viewport.classList.add('drawer-open');
+
+      computeGridMetrics();
+      renderVirtualGrid(false);
+      renderDrawerContent(anchorId);
+      requestAnimationFrame(() => drawKineticStage(null, 0));
+      audioEngine.play(DATA.items[anchorId]);
+    }
+
+    function closeDrawer() {
+      state.lockedAnchorId = null;
+      detailDrawer.classList.remove('open');
+      viewport.classList.remove('drawer-open');
+      state.mode = 'IDLE';
+      computeGridMetrics();
+      renderVirtualGrid(false);
+    }
+
+    function copyTextSafe(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+      }
+      fallbackCopy(text);
+      return Promise.resolve();
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      ta.remove();
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function renderDrawerContent(anchorId) {
+      const anchor = DATA.items[anchorId];
+      stageItem = anchor;
+      const neighbors = getNeighbors(anchorId);
+      const dimName = state.dimension === 'topic' ? `TOPIC / ${anchor.topicName}`
+        : state.dimension === 'voice' ? `VOICE / ${anchor.voiceName}`
+        : `SOURCE / ${anchor.sourceEntity}`;
+
+      drawerKicker.textContent = dimName;
+      drawerTitle.textContent = `${anchor.code}  ${anchor.title}`;
+      drawerMeta.innerHTML = `
+        <span>${anchor.sourceEntity}</span>
+        <span>${anchor.sourceCategory} · ${anchor.ipMode}</span>
+        <span>DNSMOS ${anchor.dnsmos}</span>
+        <span>${anchor.platform} ${anchor.year}</span>
+      `;
+
+      const listIds = [anchorId, ...neighbors];
+      drawerList.innerHTML = '';
+      const frag = document.createDocumentFragment();
+
+      listIds.forEach((id, idx) => {
+        const item = DATA.items[id];
+        const isAnchor = idx === 0;
+        const isPlaying = state.playingId === id;
+        const row = document.createElement('div');
+        row.className = 'd-item' + (isAnchor ? ' is-anchor-row' : '') + (isPlaying ? ' is-playing-row' : '');
+        row.dataset.id = String(id);
+        row.innerHTML = `
+          <div class="d-item-top">
+            <div class="d-item-name" data-action="play">${item.title}</div>
+            <div class="d-item-id">${item.code} · ${item.duration_str}</div>
+          </div>
+          <div class="d-item-meta">
+            <span>${item.sourceEntity}</span>
+            <span>${item.voiceName}</span>
+            <span>DNSMOS ${item.dnsmos}</span>
+            <span>${item.platform} ${item.year}</span>
+          </div>
+          <div class="d-prompt">${item.prompt_text}</div>
+          <div class="d-actions">
+            <button class="d-btn" type="button" data-action="play">${isPlaying ? '[ 停止 ]' : '[ 试听 ]'}</button>
+            <button class="d-btn" type="button" data-action="star">${state.starredIds.has(id) ? '[ ★ 已标星 ]' : '[ ☆ 贴星 ]'}</button>
+            <button class="d-btn" type="button" data-action="copy">[ 复制文本 ]</button>
+            <button class="d-btn" type="button" data-action="wav">[ 24k WAV ]</button>
+            <button class="d-btn" type="button" data-action="webm">[ .webm ]</button>
+            <button class="d-btn" type="button" data-action="filterSource">[ 同来源 ]</button>
+            ${!isAnchor ? '<button class="d-btn" type="button" data-action="focus">[ 展开 ]</button>' : ''}
+          </div>
+          <div class="tile-progress"></div>
+        `;
+        frag.appendChild(row);
+      });
+      drawerList.appendChild(frag);
+    }
+
+    drawerList.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const row = btn.closest('.d-item');
+      if (!row) return;
+      const id = Number(row.dataset.id);
+      const item = DATA.items[id];
+      const action = btn.dataset.action;
+
+      if (action === 'play') {
+        cancelHoverPlay();
+        if (state.playingId === id) { state.playSource = null; audioEngine.stop(); }
+        else { stageItem = item; state.playSource = 'click'; audioEngine.play(item); }
+      } else if (action === 'star') {
+        toggleStar(id);
+      } else if (action === 'copy') {
+        await copyTextSafe(item.prompt_text);
+        showToast(`已复制 ${item.code} prompt_text`);
+      } else if (action === 'wav') {
+        btn.textContent = '[ 编码中 ]';
+        try {
+          const blob = await audioEngine.exportWav(item, 24000);
+          triggerDownload(blob, `${item.code}_${item.title.slice(0, 12)}_24k.wav`);
+          showToast(`已导出 24kHz 单声道 WAV`);
+        } finally {
+          btn.textContent = '[ 24k WAV ]';
+        }
+      } else if (action === 'webm') {
+        const blob = await audioEngine.exportWav(item, 48000);
+        triggerDownload(blob, `${item.code}_${item.title.slice(0, 12)}_48k.wav`);
+        showToast(`Mock 模式已导出 48kHz 试听文件`);
+      } else if (action === 'filterSource') {
+        state.creator = item.sourceEntity;
+        const cSel = document.getElementById('filterCreator');
+        cSel.value = item.sourceEntity;
+        cSel.classList.add('has-val');
+        setSubbarOpen(true, false);
+        applyFilters();
+        showToast(`已筛选来源：${item.sourceEntity}`);
+      } else if (action === 'focus') {
+        lockAndInspect(id);
+      }
+    });
+
+    /* =========================================================================
+       LIVE AUDIO REACTIVE SUBSCRIBER (KINETIC CANVAS + TILE PULSE)
+       ========================================================================= */
+    audioEngine.subscribe(({ playingId, progress, level, bins }) => {
+      const prev = state.playingId;
+      state.playingId = playingId;
+
+      if (prev !== playingId) {
+        if (prev !== null) {
+          const prevEl = state.mountedNodes.get(prev);
+          if (prevEl) syncTileState(prevEl, prev);
+          const prevCluster = clusterOverlay.querySelector(`.cluster-tile[data-id="${prev}"]`);
+          if (prevCluster) syncTileState(prevCluster, prev);
+        }
+        if (playingId !== null) {
+          const curEl = state.mountedNodes.get(playingId);
+          if (curEl) syncTileState(curEl, playingId);
+          const curCluster = clusterOverlay.querySelector(`.cluster-tile[data-id="${playingId}"]`);
+          if (curCluster) syncTileState(curCluster, playingId);
+          statPlaying.classList.add('visible');
+          statPlayingTitle.textContent = `${DATA.items[playingId].code} ${DATA.items[playingId].title}`;
+        } else {
+          state.playSource = null;
+          statPlaying.classList.remove('visible');
+          if (state.mode === 'LOCKED_DETAIL') drawKineticStage(null, 0);
+        }
+
+        if (state.mode === 'LOCKED_DETAIL') {
+          drawerList.querySelectorAll('.d-item').forEach((row) => {
+            const active = Number(row.dataset.id) === playingId;
+            row.classList.toggle('is-playing-row', active);
+            const pBtn = row.querySelector('button[data-action="play"]');
+            if (pBtn) pBtn.textContent = active ? '[ 停止 ]' : '[ 试听 ]';
+            if (!active) {
+              const bar = row.querySelector('.tile-progress');
+              if (bar) bar.style.width = '0%';
+            }
+          });
+        }
+      }
+
+      if (playingId !== null) {
+        const pct = `${(progress * 100).toFixed(1)}%`;
+        const tileEl = state.mountedNodes.get(playingId);
+        if (tileEl) {
+          const prog = tileEl.querySelector('.tile-progress');
+          if (prog) prog.style.width = pct;
+        }
+        const clEl = clusterOverlay.querySelector(`.cluster-tile[data-id="${playingId}"]`);
+        if (clEl) {
+          const prog = clEl.querySelector('.tile-progress');
+          if (prog) prog.style.width = pct;
+        }
+        if (state.mode === 'LOCKED_DETAIL') {
+          const row = drawerList.querySelector(`.d-item[data-id="${playingId}"]`);
+          if (row) {
+            const prog = row.querySelector('.tile-progress');
+            if (prog) prog.style.width = pct;
+          }
+          drawKineticStage(bins, level);
+        }
+      }
+    });
+
+    /* =========================================================================
+       FILTERING & EVENTS
+       ========================================================================= */
+    function applyFilters() {
+      dismissCluster(true);
+      const q = state.search.trim().toLowerCase();
+      const srcType = state.sourceType;
+      const creator = state.creator;
+      const emo = state.emotion;
+      const yr = state.year ? Number(state.year) : 0;
+      const unbound = state.unboundOnly;
+      const cc = state.ccOnly;
+      const starredOnly = state.starredOnly;
+
+      let count = 0;
+      const out = state.filteredIds;
+      const items = DATA.items;
+      for (let i = 0; i < TOTAL_ITEMS; i++) {
+        const it = items[i];
+        if (starredOnly && !state.starredIds.has(i)) continue;
+        if (cc && !it.isCC) continue;
+        if (unbound && !it.isUnboundTrial) continue;
+        if (srcType && it.sourceCategory !== srcType) continue;
+        if (creator && it.sourceEntity !== creator) continue;
+        if (emo && it.emotion !== emo) continue;
+        if (yr && it.year !== yr) continue;
+        if (q && !it.searchBlob.includes(q)) continue;
+        out[count++] = i;
+      }
+
+      state.filteredCount = count;
+      statMatched.textContent = count.toLocaleString('en-US');
+      viewport.scrollTop = 0;
+      computeGridMetrics();
+      renderVirtualGrid(true);
+    }
+
+    const sourceTypeSelect = document.getElementById('filterSourceType');
+    const creatorSelect = document.getElementById('filterCreator');
+    SOURCE_ENTITIES.forEach((se) => {
+      const opt = document.createElement('option');
+      opt.value = se.name;
+      opt.textContent = se.name;
+      creatorSelect.appendChild(opt);
+    });
+
+    const emoSelect = document.getElementById('filterEmotion');
+    EMOTIONS.forEach((em) => {
+      const opt = document.createElement('option');
+      opt.value = em;
+      opt.textContent = em;
+      emoSelect.appendChild(opt);
+    });
+
+    // Hover-dwell-to-play (450ms) with tactile hairline sweep; cancels cleanly on mouseout/scroll/click
+    function cancelHoverPlay() {
+      if (state.hoverPlayTimer) {
+        clearTimeout(state.hoverPlayTimer);
+        state.hoverPlayTimer = null;
+      }
+      if (state.hoverPlayEl) {
+        state.hoverPlayEl.classList.remove('is-dwelling');
+        state.hoverPlayEl = null;
+      }
+    }
+
+    function stopIfHoverPlaying() {
+      if (state.playSource === 'hover' && state.playingId !== null) {
+        state.playSource = null;
+        audioEngine.stop();
+      }
+    }
+
+    function scheduleHoverPlay(el, id) {
+      if (!state.hoverPlayEnabled) return;
+      if (state.playSource === 'click' && state.playingId !== null) return; // Don't hijack explicit click-play
+      if (state.playingId === id || state.hoverPreviewedId === id) return;  // Don't replay same tile until re-entered
+      if (state.hoverPlayEl === el && state.hoverPlayTimer) return;
+      cancelHoverPlay();
+      state.hoverPlayEl = el;
+      el.classList.add('is-dwelling');
+      state.hoverPlayTimer = setTimeout(() => {
+        state.hoverPlayTimer = null;
+        if (state.hoverPlayEl) {
+          state.hoverPlayEl.classList.remove('is-dwelling');
+          state.hoverPlayEl = null;
+        }
+        state.hoverPreviewedId = id;
+        state.playSource = 'hover';
+        audioEngine.play(DATA.items[id]);
+      }, state.hoverPlayDelayMs);
+    }
+
+    gridCanvas.addEventListener('mouseover', (e) => {
+      if (state.mode === 'CLUSTERED') return;
+      if (e.target.closest('[data-role="star"]')) { cancelHoverPlay(); stopIfHoverPlaying(); return; }
+      const tile = e.target.closest('.tile');
+      if (!tile) return;
+      scheduleHoverPlay(tile, Number(tile.dataset.id));
+    });
+
+    gridCanvas.addEventListener('mouseout', (e) => {
+      const fromTile = e.target.closest('.tile');
+      if (!fromTile) return;
+      const toTile = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('.tile') : null;
+      if (fromTile !== toTile) {
+        cancelHoverPlay();
+        stopIfHoverPlaying();
+        state.hoverPreviewedId = null;
+      }
+    });
+
+    clusterOverlay.addEventListener('mouseover', (e) => {
+      if (e.target.closest('[data-role="star"]')) { cancelHoverPlay(); stopIfHoverPlaying(); return; }
+      const tile = e.target.closest('.cluster-tile');
+      if (!tile) { cancelHoverPlay(); stopIfHoverPlaying(); state.hoverPreviewedId = null; return; }
+      scheduleHoverPlay(tile, Number(tile.dataset.id));
+    });
+
+    clusterOverlay.addEventListener('mouseout', (e) => {
+      const fromTile = e.target.closest('.cluster-tile');
+      if (!fromTile) return;
+      const toTile = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('.cluster-tile') : null;
+      if (fromTile !== toTile) {
+        cancelHoverPlay();
+        stopIfHoverPlaying();
+        state.hoverPreviewedId = null;
+      }
+    });
+
+    // Click big play button -> instant play/stop on main grid; click card body -> spring-physics cluster
+    gridCanvas.addEventListener('click', (e) => {
+      cancelHoverPlay();
+      const tile = e.target.closest('.tile');
+      if (!tile) return;
+      const id = Number(tile.dataset.id);
+
+      if (e.target.closest('[data-role="play"]')) {
+        e.stopPropagation();
+        if (state.playingId === id && state.playSource === 'click') {
+          state.playSource = null;
+          audioEngine.stop();
+        } else {
+          state.playSource = 'click';
+          audioEngine.play(DATA.items[id]);
+        }
+        return;
+      }
+      if (e.target.closest('[data-role="star"]')) {
+        e.stopPropagation();
+        toggleStar(id);
+        return;
+      }
+
+      stopIfHoverPlaying();
+      if (state.mode === 'LOCKED_DETAIL' || window.innerWidth <= 640) {
+        lockAndInspect(id);
+      } else {
+        openClusterOverlay(id);
+      }
+    });
+
+    let scrollRaf = null;
+    viewport.addEventListener('scroll', () => {
+      cancelHoverPlay();
+      stopIfHoverPlaying();
+      state.hoverPreviewedId = null;
+      if (state.mode === 'CLUSTERED' || state.mode === 'HOVER_DEBOUNCE') dismissCluster(true);
+      if (!scrollRaf) {
+        scrollRaf = requestAnimationFrame(() => { scrollRaf = null; renderVirtualGrid(false); });
+      }
+    }, { passive: true });
+
+    window.addEventListener('resize', () => {
+      dismissCluster(true);
+      computeGridMetrics();
+      renderVirtualGrid(false);
+    });
+
+    btnToggleFilter.addEventListener('click', () => setSubbarOpen(!state.subbarOpen, false));
+    btnToggleSearch.addEventListener('click', () => setSubbarOpen(true, true));
+
+    const searchInput = document.getElementById('searchInput');
+    const searchClear = document.getElementById('searchClear');
+    let searchTimer = null;
+    searchInput.addEventListener('input', () => {
+      state.search = searchInput.value;
+      searchClear.style.display = state.search.length > 0 ? 'inline' : 'none';
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(applyFilters, 60);
+    });
+    searchClear.addEventListener('click', () => {
+      searchInput.value = ''; state.search = ''; searchClear.style.display = 'none';
+      applyFilters(); searchInput.focus();
+    });
+
+    const dimTopic = document.getElementById('dimTopic');
+    const dimVoice = document.getElementById('dimVoice');
+    const dimSource = document.getElementById('dimSource');
+    const DIM_ORDER = ['topic', 'voice', 'source'];
+    function setDimension(dim) {
+      state.dimension = dim;
+      dimTopic.classList.toggle('active', dim === 'topic');
+      dimVoice.classList.toggle('active', dim === 'voice');
+      dimSource.classList.toggle('active', dim === 'source');
+      dismissCluster(true);
+      renderVirtualGrid(true);
+      if (state.mode === 'LOCKED_DETAIL' && state.lockedAnchorId !== null) {
+        renderDrawerContent(state.lockedAnchorId);
+      }
+    }
+    dimTopic.addEventListener('click', () => setDimension('topic'));
+    dimVoice.addEventListener('click', () => setDimension('voice'));
+    dimSource.addEventListener('click', () => setDimension('source'));
+    document.getElementById('drawerSwitchDim').addEventListener('click', () => {
+      setDimension(DIM_ORDER[(DIM_ORDER.indexOf(state.dimension) + 1) % DIM_ORDER.length]);
+    });
+
+    const wireSelect = (el, key) => {
+      el.addEventListener('change', () => {
+        state[key] = el.value;
+        el.classList.toggle('has-val', Boolean(el.value));
+        applyFilters();
+      });
+    };
+    wireSelect(sourceTypeSelect, 'sourceType');
+    wireSelect(creatorSelect, 'creator');
+    wireSelect(emoSelect, 'emotion');
+    const yearSelect = document.getElementById('filterYear');
+    wireSelect(yearSelect, 'year');
+
+    const filterUnbound = document.getElementById('filterUnbound');
+    filterUnbound.addEventListener('click', () => {
+      state.unboundOnly = !state.unboundOnly;
+      filterUnbound.classList.toggle('active', state.unboundOnly);
+      filterUnbound.setAttribute('aria-pressed', String(state.unboundOnly));
+      applyFilters();
+    });
+
+    const filterCC = document.getElementById('filterCC');
+    filterCC.addEventListener('click', () => {
+      state.ccOnly = !state.ccOnly;
+      filterCC.classList.toggle('active', state.ccOnly);
+      filterCC.setAttribute('aria-pressed', String(state.ccOnly));
+      applyFilters();
+    });
+
+    const toggleHoverPlayBtn = document.getElementById('toggleHoverPlay');
+    toggleHoverPlayBtn.addEventListener('click', () => {
+      state.hoverPlayEnabled = !state.hoverPlayEnabled;
+      if (!state.hoverPlayEnabled) cancelHoverPlay();
+      toggleHoverPlayBtn.classList.toggle('active', state.hoverPlayEnabled);
+      toggleHoverPlayBtn.setAttribute('aria-pressed', String(state.hoverPlayEnabled));
+      showToast(state.hoverPlayEnabled ? '已开启悬停 450ms 自动试听' : '已关闭悬停自动试听');
+    });
+
+    const filterStarred = document.getElementById('filterStarred');
+    filterStarred.addEventListener('click', () => {
+      state.starredOnly = !state.starredOnly;
+      filterStarred.classList.toggle('active', state.starredOnly);
+      filterStarred.setAttribute('aria-pressed', String(state.starredOnly));
+      applyFilters();
+    });
+
+    document.getElementById('btnExportStars').addEventListener('click', () => {
+      if (state.starredIds.size === 0) {
+        showToast('当前还没有贴小星星的音频');
+        return;
+      }
+      const list = Array.from(state.starredIds).sort((a, b) => a - b).map((id) => {
+        const it = DATA.items[id];
+        return {
+          id: it.id,
+          code: it.code,
+          title: it.title,
+          source_entity: it.sourceEntity,
+          source_category: it.sourceCategory,
+          voice_name: it.voiceName,
+          duration_ms: it.duration_ms,
+          dnsmos: it.dnsmos,
+          prompt_text: it.prompt_text,
+          audio_url: it.audio_url
+        };
+      });
+      const blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' });
+      triggerDownload(blob, `starred_tts_${list.length}.json`);
+      showToast(`已导出 ${list.length} 条星标音频 JSON`);
+    });
+
+    document.getElementById('btnResetAll').addEventListener('click', () => {
+      searchInput.value = ''; state.search = ''; searchClear.style.display = 'none';
+      sourceTypeSelect.value = ''; state.sourceType = ''; sourceTypeSelect.classList.remove('has-val');
+      creatorSelect.value = ''; state.creator = ''; creatorSelect.classList.remove('has-val');
+      emoSelect.value = ''; state.emotion = ''; emoSelect.classList.remove('has-val');
+      yearSelect.value = ''; state.year = ''; yearSelect.classList.remove('has-val');
+      state.unboundOnly = false; filterUnbound.classList.remove('active');
+      state.ccOnly = false; filterCC.classList.remove('active');
+      state.starredOnly = false; filterStarred.classList.remove('active');
+      closeDrawer();
+      applyFilters();
+    });
+
+    document.getElementById('volSlider').addEventListener('input', (e) => audioEngine.setVolume(Number(e.target.value)));
+    document.getElementById('btnStop').addEventListener('click', () => audioEngine.stop());
+
+    const btnTheme = document.getElementById('btnTheme');
+    function syncThemeBtn() {
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      btnTheme.textContent = dark ? '[ Light ]' : '[ Dark ]';
+    }
+    btnTheme.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      syncThemeBtn();
+      if (state.mode === 'LOCKED_DETAIL') drawKineticStage(null, 0);
+      try { localStorage.setItem('dia_tts_theme', next); } catch (_) {}
+    });
+
+    document.getElementById('drawerClose').addEventListener('click', closeDrawer);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (state.mode === 'LOCKED_DETAIL') closeDrawer();
+        else if (state.mode === 'CLUSTERED') dismissCluster(false);
+        else if (state.subbarOpen) setSubbarOpen(false, false);
+      } else if (e.key === ' ' && document.activeElement !== searchInput) {
+        if (state.playingId !== null) { e.preventDefault(); audioEngine.stop(); }
+      } else if (e.key === '/' && document.activeElement !== searchInput) {
+        e.preventDefault();
+        setSubbarOpen(true, true);
+      }
+    });
+
+    try {
+      const saved = localStorage.getItem('dia_tts_theme');
+      if (saved === 'dark' || saved === 'light') document.documentElement.setAttribute('data-theme', saved);
+    } catch (_) {}
+    syncThemeBtn();
+
+    /* =========================================================================
+       TINDER SWIPE DECK ENGINE (RIGHT = LIKE/STAR, DOWN = PASS/SKIP, LEFT = UNDO)
+       ========================================================================= */
+    function playTopDeckCard() {
+      if (state.viewMode !== 'swipe') return;
+      const cur = getDeckItem(0);
+      if (!cur) return;
+      state.playSource = 'click';
+      audioEngine.play(cur);
+    }
+
+    // Unlock Web Audio on first user gesture and auto-play the current card immediately
+    let deckAudioUnlocked = false;
+    function unlockAndAutoPlayDeck() {
+      if (deckAudioUnlocked) return;
+      deckAudioUnlocked = true;
+      audioEngine.ensureContext();
+      if (state.viewMode === 'swipe' && state.playingId === null) {
+        playTopDeckCard();
+      }
+    }
+    window.addEventListener('pointerdown', unlockAndAutoPlayDeck, { once: true, passive: true });
+    window.addEventListener('keydown', unlockAndAutoPlayDeck, { once: true, passive: true });
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      const isSwipe = mode === 'swipe';
+      viewSwipeBtn.classList.toggle('active', isSwipe);
+      viewGridBtn.classList.toggle('active', !isSwipe);
+      deckStage.classList.toggle('hidden', !isSwipe);
+      viewport.style.display = isSwipe ? 'none' : 'block';
+      if (isSwipe) {
+        dismissCluster(true);
+        closeDrawer();
+        renderDeck();
+        playTopDeckCard();
+      } else {
+        computeGridMetrics();
+        renderVirtualGrid(true);
+      }
+    }
+
+    viewSwipeBtn.addEventListener('click', () => setViewMode('swipe'));
+    viewGridBtn.addEventListener('click', () => setViewMode('grid'));
+
+    function getDeckItem(offset) {
+      const idx = state.deckCursor + offset;
+      if (idx < 0 || idx >= state.filteredCount) return null;
+      return DATA.items[state.filteredIds[idx]];
+    }
+
+    function renderDeck() {
+      deckStack.innerHTML = '';
+      const topItem = getDeckItem(0);
+      if (!topItem) {
+        deckStack.innerHTML = '<div class="swipe-card depth-0" style="align-items:center;justify-content:center;cursor:default;"><div style="font-family:var(--font-mono);color:var(--ink-muted);">已划完当前筛选池全部音频</div></div>';
+        return;
+      }
+
+      // Render back-to-front (depth 2, 1, 0)
+      for (let depth = 2; depth >= 0; depth--) {
+        const item = getDeckItem(depth);
+        if (!item) continue;
+        const card = document.createElement('div');
+        card.className = `swipe-card depth-${depth}`;
+        card.dataset.id = String(item.id);
+        const isPlaying = state.playingId === item.id;
+        const isStarred = state.starredIds.has(item.id);
+        const sc = state.starCounts[item.id] || 0;
+
+        const gradients = [
+          'linear-gradient(160deg, #1E2430 0%, #111318 65%, #090A0D 100%)',
+          'linear-gradient(160deg, #2B1F2A 0%, #161218 65%, #0A090C 100%)',
+          'linear-gradient(160deg, #1C2A27 0%, #111816 65%, #090C0B 100%)',
+          'linear-gradient(160deg, #2A251D 0%, #171511 65%, #0B0A08 100%)'
+        ];
+        card.style.background = gradients[item.id % gradients.length];
+
+        card.innerHTML = `
+          <div class="sc-top-bars">
+            <div class="sc-top-bar active"></div>
+            <div class="sc-top-bar"></div>
+            <div class="sc-top-bar"></div>
+          </div>
+          <div class="swipe-stamp stamp-like">LIKE ★</div>
+          <div class="swipe-stamp stamp-pass">SKIP ↓</div>
+          <div class="swipe-stamp stamp-undo">UNDO ←</div>
+          <div class="sc-visual">
+            <button class="sc-center-play" type="button" data-deck-action="play" aria-label="播放">${isPlaying ? STOP_SVG : PLAY_SVG}</button>
+            <div class="sc-wave ${isPlaying ? 'playing' : ''}">${item.bars.concat(item.bars.slice(0, 8)).map((h) => `<i style="height:${Math.max(16, Math.round(h * 0.85))}%"></i>`).join('')}</div>
+          </div>
+          <div class="sc-bio">
+            <div class="sc-head-line">
+              <div class="sc-title">${item.title}</div>
+              <div class="sc-dur-age">${item.duration_str}</div>
+            </div>
+            <div class="sc-pills">
+              <span class="sc-pill">${item.sourceEntity}</span>
+              <span class="sc-pill">${item.voiceName}</span>
+              <span class="sc-pill">${item.emotion}</span>
+              <span class="sc-pill">DNSMOS ${item.dnsmos}</span>
+            </div>
+            <div class="sc-prompt">${item.prompt_text}</div>
+            <div class="sc-sub-actions">
+              <span>#${item.code} · ${item.platform} ${item.year}${isStarred ? ` · ★${sc}` : ''} · ${state.deckCursor + depth + 1}/${state.filteredCount}</span>
+              <div style="display:flex;gap:12px;">
+                <button type="button" data-deck-action="copy">复制台词</button>
+                <button type="button" data-deck-action="cluster">相似16条</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        if (depth === 0) attachSwipeGestures(card, item);
+        deckStack.appendChild(card);
+      }
+    }
+
+    function commitDeckSwipe(direction) {
+      const item = getDeckItem(0);
+      if (!item) return;
+      const topCard = deckStack.querySelector('.swipe-card.depth-0');
+
+      const prevStarred = state.starredIds.has(item.id);
+      if (direction === 'like') {
+        if (!prevStarred) toggleStar(item.id);
+        state.deckHistory.push({ id: item.id, cursor: state.deckCursor, action: 'like', prevStarred });
+      } else {
+        state.deckHistory.push({ id: item.id, cursor: state.deckCursor, action: 'pass', prevStarred });
+      }
+
+      if (topCard) {
+        topCard.classList.remove('is-dragging');
+        if (direction === 'like') {
+          topCard.style.transform = 'translate3d(520px, -24px, 0) rotate(14deg)';
+        } else {
+          topCard.style.transform = 'translate3d(0, 480px, 0) scale(0.92)';
+        }
+        topCard.style.opacity = '0';
+      }
+
+      syncUndoBadge();
+      state.deckCursor += 1;
+      setTimeout(() => {
+        renderDeck();
+        playTopDeckCard();
+      }, 160);
+    }
+
+    function syncUndoBadge() {
+      const el = document.getElementById('statUndoCount');
+      if (el) el.textContent = state.deckHistory.length > 0 ? ` (${state.deckHistory.length})` : '';
+    }
+
+    function undoDeckSwipe() {
+      if (state.deckHistory.length === 0) {
+        showToast('已经是第一条，没有可撤回的记录');
+        return;
+      }
+      const last = state.deckHistory.pop();
+      syncUndoBadge();
+      if (last.action === 'like' && !last.prevStarred && state.starredIds.has(last.id)) {
+        toggleStar(last.id);
+      }
+      state.deckCursor = last.cursor;
+      renderDeck();
+
+      // True Tinder Rewind animation: fly restored card back in from where it was swiped
+      const restoredCard = deckStack.querySelector('.swipe-card.depth-0');
+      if (restoredCard) {
+        const prevTransition = restoredCard.style.transition;
+        restoredCard.style.transition = 'none';
+        restoredCard.style.opacity = '0.2';
+        restoredCard.style.transform = last.action === 'like'
+          ? 'translate3d(420px, -24px, 0) rotate(14deg)'
+          : 'translate3d(0, 400px, 0) scale(0.92)';
+        restoredCard.offsetHeight; // force reflow once
+        restoredCard.style.transition = prevTransition || 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease';
+        requestAnimationFrame(() => {
+          restoredCard.style.transform = 'translate3d(0, 0, 0) rotate(0deg) scale(1)';
+          restoredCard.style.opacity = '1';
+        });
+      }
+
+      playTopDeckCard();
+      showToast(`↺ 已撤回至 #${DATA.items[last.id].code} ${DATA.items[last.id].title}`);
+    }
+
+    document.getElementById('btnHintUndo').addEventListener('click', undoDeckSwipe);
+
+    function attachSwipeGestures(card, item) {
+      let startX = 0, startY = 0, dx = 0, dy = 0, dragging = false, moved = false;
+      const likeStamp = card.querySelector('.stamp-like');
+      const passStamp = card.querySelector('.stamp-pass');
+      const undoStamp = card.querySelector('.stamp-undo');
+
+      const onStart = (x, y) => {
+        dragging = true;
+        moved = false;
+        startX = x;
+        startY = y;
+        dx = 0;
+        dy = 0;
+        card.classList.add('is-dragging');
+      };
+
+      const onMove = (x, y) => {
+        if (!dragging) return;
+        dx = x - startX;
+        dy = y - startY;
+        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
+        const rot = dx * 0.04;
+        card.style.transform = `translate3d(${dx}px, ${dy}px, 0) rotate(${rot.toFixed(2)}deg)`;
+
+        const likeRatio = dx > 18 && dx > dy ? Math.min(1, (dx - 18) / 72) : 0;
+        const passRatio = dy > 18 && dy >= Math.abs(dx) ? Math.min(1, (dy - 18) / 68) : 0;
+        const undoRatio = dx < -18 && -dx > dy ? Math.min(1, (-dx - 18) / 72) : 0;
+        likeStamp.style.opacity = String(likeRatio);
+        passStamp.style.opacity = String(passRatio);
+        undoStamp.style.opacity = String(undoRatio);
+      };
+
+      const onEnd = async (targetEl) => {
+        if (!dragging) return;
+        dragging = false;
+        card.classList.remove('is-dragging');
+
+        // Tap (no drag) -> action links or play/pause card
+        if (!moved) {
+          const actBtn = targetEl && targetEl.closest ? targetEl.closest('[data-deck-action]') : null;
+          const act = actBtn ? actBtn.dataset.deckAction : 'play';
+          if (act === 'copy') {
+            await copyTextSafe(item.prompt_text);
+            showToast(`已复制 ${item.code} prompt_text`);
+          } else if (act === 'cluster') {
+            setViewMode('grid');
+            lockAndInspect(item.id);
+          } else {
+            if (state.playingId === item.id) { state.playSource = null; audioEngine.stop(); }
+            else { state.playSource = 'click'; audioEngine.play(item); }
+          }
+          return;
+        }
+
+        const threshX = window.innerWidth <= 640 ? 64 : 88;
+        const threshY = window.innerWidth <= 640 ? 60 : 80;
+        if (dx > threshX && dx > dy) {
+          commitDeckSwipe('like');
+        } else if (dy > threshY && dy >= Math.abs(dx)) {
+          commitDeckSwipe('pass');
+        } else if (dx < -threshX && -dx > dy) {
+          if (state.deckHistory.length > 0) {
+            undoDeckSwipe();
+          } else {
+            card.style.transform = '';
+            likeStamp.style.opacity = '0';
+            passStamp.style.opacity = '0';
+            undoStamp.style.opacity = '0';
+            showToast('已经是第一条，没有可撤回的记录');
+          }
+        } else {
+          card.style.transform = '';
+          likeStamp.style.opacity = '0';
+          passStamp.style.opacity = '0';
+          undoStamp.style.opacity = '0';
+        }
+      };
+
+      // Pointer events (desktop mouse + modern mobile)
+      card.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        audioEngine.ensureContext();
+        onStart(e.clientX, e.clientY);
+        try { card.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      card.addEventListener('pointermove', (e) => { onMove(e.clientX, e.clientY); });
+      card.addEventListener('pointerup', (e) => { void onEnd(e.target); });
+      card.addEventListener('pointercancel', () => {
+        dragging = false;
+        card.classList.remove('is-dragging');
+        card.style.transform = '';
+        likeStamp.style.opacity = '0';
+        passStamp.style.opacity = '0';
+        undoStamp.style.opacity = '0';
+      });
+    }
+
+    // Keyboard shortcuts for Tinder Deck: Right = Like, Down = Pass, Left = Undo, Space = Play/Stop
+    window.addEventListener('keydown', (e) => {
+      if (state.viewMode !== 'swipe' || document.activeElement === searchInput) return;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        e.preventDefault();
+        commitDeckSwipe('like');
+      } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        commitDeckSwipe('pass');
+      } else if (e.key === 'ArrowLeft' || e.key === 'z' || e.key === 'Z') {
+        e.preventDefault();
+        undoDeckSwipe();
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        const cur = getDeckItem(0);
+        if (!cur) return;
+        if (state.playingId === cur.id) { state.playSource = null; audioEngine.stop(); }
+        else { state.playSource = 'click'; audioEngine.play(cur); }
+      }
+    });
+
+    // Keep top deck card play icon & live wave bars synced with audioEngine
+    audioEngine.subscribe(({ playingId, bins }) => {
+      if (state.viewMode !== 'swipe') return;
+      const topCard = deckStack.querySelector('.swipe-card.depth-0');
+      if (!topCard) return;
+      const cid = Number(topCard.dataset.id);
+      const active = playingId === cid;
+      const btn = topCard.querySelector('.sc-center-play');
+      if (btn) btn.innerHTML = active ? STOP_SVG : PLAY_SVG;
+      const wave = topCard.querySelector('.sc-wave');
+      if (wave) {
+        wave.classList.toggle('playing', active);
+        if (active && bins) {
+          const bars = wave.children;
+          for (let i = 0; i < bars.length; i++) {
+            const v = bins[(i * 2) % bins.length] / 255;
+            bars[i].style.height = `${Math.max(15, Math.round(v * 100))}%`;
+          }
+        }
+      }
+    });
+
+    // Reset deck cursor whenever filters change
+    const _origApplyFilters = applyFilters;
+    applyFilters = function() {
+      _origApplyFilters();
+      state.deckCursor = 0;
+      if (state.viewMode === 'swipe') {
+        renderDeck();
+        playTopDeckCard();
+      }
+    };
+
+    syncStarCounter();
+    computeGridMetrics();
+    renderDeck();
+    // Try immediate autoplay if browser permits; otherwise unlockAndAutoPlayDeck triggers on first touch/click
+    try {
+      audioEngine.ensureContext();
+      if (audioEngine.ctx && audioEngine.ctx.state === 'running') {
+        deckAudioUnlocked = true;
+        playTopDeckCard();
+      }
+    } catch (_) {}
+  })();
+  </script>
+</body>
+</html>
